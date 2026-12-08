@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "./supabaseAdmin";
 import { isRepeatPlay, type PlayTarget } from "./plays";
+import { HOUSEHOLD_TOUCH_INTERVAL_SEC } from "./householdTokens";
 import type { User, Item, Pick, LastPickInfo, FriendRecommendation } from "./types";
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -512,10 +513,13 @@ export async function findHouseholdToken(
 
 export async function touchHouseholdToken(id: number): Promise<void> {
   try {
+    const now = Math.floor(Date.now() / 1000);
+    // The filter keeps concurrent requests from each writing the same hour.
     await supabaseAdmin
       .from("household_tokens")
-      .update({ last_used_at: Math.floor(Date.now() / 1000) })
-      .eq("id", id);
+      .update({ last_used_at: now })
+      .eq("id", id)
+      .or(`last_used_at.is.null,last_used_at.lte.${now - HOUSEHOLD_TOUCH_INTERVAL_SEC}`);
   } catch {
     // last_used_at is informational; never fail a request over it
   }
