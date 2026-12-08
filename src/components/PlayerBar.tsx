@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { usePlayer } from "../hooks/usePlayer";
 import { NowPlayingSheet } from "./NowPlayingSheet";
+import { DevicePicker } from "./DevicePicker";
 
 function fmt(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) ms = 0;
@@ -14,7 +15,7 @@ export function PlayerBar() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const {
     currentTrack, paused, togglePlay, next, previous, position, duration,
-    volume, seek, setVolume, deviceName, supportsVolume,
+    volume, seek, setVolume, supportsVolume,
   } = usePlayer();
 
   if (!currentTrack) return null;
@@ -61,19 +62,6 @@ export function PlayerBar() {
               <p className="truncate font-mono text-[13px] text-crate-muted">{currentTrack.artist}</p>
             </div>
           </button>
-
-          {/* Which Spotify device this is playing on — informational only. */}
-          {deviceName && (
-            <div
-              className="hidden sm:flex items-center gap-1.5 max-w-[140px] shrink-0"
-              style={{ color: "rgb(var(--c-muted))" }}
-            >
-              <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M4 6h16v10H4zm0 12h16v2H4zM6 8v6h12V8z" opacity="0.9" />
-              </svg>
-              <span className="truncate font-mono text-[12px]">{deviceName}</span>
-            </div>
-          )}
 
           {/* Volume — hidden on devices that reject remote volume (e.g. iOS) */}
           {supportsVolume && (
@@ -126,6 +114,11 @@ export function PlayerBar() {
             aria-label="Seek"
           />
           <span className="font-mono text-[13px] text-crate-muted shrink-0 w-12">{fmt(duration)}</span>
+        </div>
+
+        {/* Where it's playing; tap to move it to another Spotify device. */}
+        <div className="flex items-center pl-14">
+          <DevicePicker />
         </div>
       </div>
     </div>

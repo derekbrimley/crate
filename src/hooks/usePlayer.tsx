@@ -5,6 +5,7 @@ import {
   getPlaybackState,
   controlPlayback,
   playOnSpotify,
+  transferPlayback,
 } from "../services/api";
 
 /**
@@ -25,6 +26,7 @@ interface CurrentTrack {
 }
 
 interface PlayerContextValue {
+  deviceId: string | null;
   deviceName: string | null;
   supportsVolume: boolean;
   currentTrack: CurrentTrack | null;
@@ -39,10 +41,13 @@ interface PlayerContextValue {
   previous(): Promise<void>;
   seek(positionMs: number): Promise<void>;
   setVolume(v: number): Promise<void>;
+  /** Move what's playing to another Spotify device (same track and position). */
+  moveTo(deviceId: string, deviceName: string): Promise<void>;
 }
 
 const noop = async () => {};
 const PlayerContext = createContext<PlayerContextValue>({
+  deviceId: null,
   deviceName: null,
   supportsVolume: false,
   currentTrack: null,
@@ -56,6 +61,7 @@ const PlayerContext = createContext<PlayerContextValue>({
   previous: noop,
   seek: noop,
   setVolume: noop,
+  moveTo: noop,
 });
 
 const POLL_PLAYING_MS = 5000;
@@ -67,6 +73,7 @@ function isWebPlayer(device: { name: string }): boolean {
 }
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
+  const [deviceId, setDeviceId] = useState<string | null>(null);
   const [deviceName, setDeviceName] = useState<string | null>(null);
   const [supportsVolume, setSupportsVolume] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<CurrentTrack | null>(null);
@@ -105,6 +112,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       isPlayingRef.current = false;
     }
     if (state.device) {
+      setDeviceId(state.device.id);
       setDeviceName(state.device.name);
       setSupportsVolume(state.device.supports_volume);
       if (typeof state.device.volume_percent === "number") {
@@ -238,12 +246,29 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }, 250);
   }, [command]);
 
+  // Optimistic: the label switches at once, and the confirming poll in
+  // command()'s style re-syncs once Spotify has moved (it lags ~1s). Errors
+  // propagate so the picker can say why a device refused.
+  const moveTo = useCallback(async (id: string, name: string) => {
+    setDeviceId(id);
+    setDeviceName(name);
+    suppressPollUntilRef.current = performance.now() + 2500;
+    try {
+      await transferPlayback(id);
+    } finally {
+      setTimeout(() => {
+        suppressPollUntilRef.current = 0;
+        void pollState();
+      }, 1800);
+    }
+  }, [pollState]);
+
   return (
     <PlayerContext.Provider
       value={{
-        deviceName, supportsVolume,
+        deviceId, deviceName, supportsVolume,
         currentTrack, paused, position, duration, volume,
-        playAlbum, togglePlay, next, previous, seek, setVolume,
+        playAlbum, togglePlay, next, previous, seek, setVolume, moveTo,
       }}
     >
       {children}
