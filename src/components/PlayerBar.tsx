@@ -63,6 +63,12 @@ export function PlayerBar() {
             </div>
           </button>
 
+          {/* Where it's playing; tap to move it to another Spotify device.
+              The name shows from sm up; phones get the icon alone. */}
+          <div className="shrink-0 sm:max-w-[160px]">
+            <DevicePicker />
+          </div>
+
           {/* Volume — hidden on devices that reject remote volume (e.g. iOS) */}
           {supportsVolume && (
             <div className="hidden sm:flex items-center gap-1.5 w-24">
@@ -114,11 +120,6 @@ export function PlayerBar() {
             aria-label="Seek"
           />
           <span className="font-mono text-[13px] text-crate-muted shrink-0 w-12">{fmt(duration)}</span>
-        </div>
-
-        {/* Where it's playing; tap to move it to another Spotify device. */}
-        <div className="flex items-center pl-14">
-          <DevicePicker />
         </div>
       </div>
     </div>
