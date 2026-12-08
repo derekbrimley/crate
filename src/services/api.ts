@@ -228,6 +228,11 @@ export async function getSpotifyDevices(): Promise<{ devices: SpotifyDevice[] }>
   return request<{ devices: SpotifyDevice[] }>("/spotify/devices");
 }
 
+/** Move what's playing to another device, same track and position. */
+export async function transferPlayback(deviceId: string): Promise<void> {
+  await request("/spotify/transfer", { method: "PUT", body: JSON.stringify({ device_id: deviceId }) });
+}
+
 export async function getPlaybackState(): Promise<PlaybackState> {
   return request<PlaybackState>("/spotify/state");
 }

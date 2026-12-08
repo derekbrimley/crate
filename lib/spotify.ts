@@ -524,6 +524,20 @@ export async function startPlaybackWhenReady(
   throw lastError;
 }
 
+/**
+ * Move whatever is playing to another device, keeping the track and position
+ * (Spotify's "transfer playback"). `play` keeps it playing on the new device
+ * even if it was paused, which is what a tap on a device in the picker means.
+ */
+export async function transferPlayback(userId: number, deviceId: string, play = true): Promise<void> {
+  const res = await spotifyFetch(userId, "/me/player", {
+    method: "PUT",
+    body: JSON.stringify({ device_ids: [deviceId], play }),
+  });
+  if (res.status === 404) throw new NoDeviceError();
+  if (!res.ok && res.status !== 204) throw new Error(`Failed to move playback: ${res.status}`);
+}
+
 /** Browser-tab players cap at 256kbps, so they're never a playback target. */
 export function isWebPlayerDevice(device: { name: string }): boolean {
   return /web player/i.test(device.name ?? "");

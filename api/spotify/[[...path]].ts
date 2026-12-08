@@ -10,6 +10,7 @@ import {
   getDevices,
   getPlaybackState,
   controlPlayback,
+  transferPlayback,
   type PlayerAction,
 } from "../../lib/spotify";
 import { getItems, recordPlay } from "../../lib/queries";
@@ -134,6 +135,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     try {
       await controlPlayback(user.id, action as PlayerAction, device_id, value);
+      return res.status(204).end();
+    } catch (err: unknown) {
+      return sendPlayerError(res, err);
+    }
+  }
+
+  // PUT /api/spotify/transfer — move what's playing to another device, same
+  // track and position. Used by the device picker here and on the dashboard.
+  if (route === "transfer" && req.method === "PUT") {
+    const { device_id } = req.body as { device_id?: string };
+    if (typeof device_id !== "string" || !device_id) return res.status(400).json({ error: "device_id is required" });
+    try {
+      await transferPlayback(user.id, device_id);
       return res.status(204).end();
     } catch (err: unknown) {
       return sendPlayerError(res, err);
