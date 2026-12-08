@@ -1,6 +1,12 @@
 import { supabaseAdmin } from "./supabaseAdmin";
 import { findHouseholdToken, touchHouseholdToken } from "./queries";
-import { hashToken, isHouseholdToken, scopeAllows, type AuthScope } from "./householdTokens";
+import {
+  hashToken,
+  isHouseholdToken,
+  scopeAllows,
+  shouldTouchHouseholdToken,
+  type AuthScope,
+} from "./householdTokens";
 import type { User } from "./types";
 
 // Resolves the Authorization header to a public.users row.
@@ -21,7 +27,7 @@ export async function getAuthenticatedUser(
   if (isHouseholdToken(token)) {
     const row = await findHouseholdToken(hashToken(token));
     if (!row || !scopeAllows(row.scopes, scope)) return null;
-    void touchHouseholdToken(row.id);
+    if (shouldTouchHouseholdToken(row.last_used_at)) void touchHouseholdToken(row.id);
     return row.user;
   }
 

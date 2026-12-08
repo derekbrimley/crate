@@ -27,3 +27,17 @@ export function scopeAllows(scopes: string[], required: AuthScope): boolean {
   if (required === "edit") return scopes.includes("edit");
   return scopes.includes(required);
 }
+
+// last_used_at only feeds the "last used <date>" line in Household Tokens, so
+// it needs no more than hourly precision. Writing it on every request kept the
+// database writing all day while the kitchen tablet polled, and each write
+// window forces Supabase to close and archive a 16 MB WAL segment, which is
+// what drained the project's Disk IO budget. Touch at most once an hour.
+export const HOUSEHOLD_TOUCH_INTERVAL_SEC = 60 * 60;
+
+export function shouldTouchHouseholdToken(
+  lastUsedAt: number | null,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): boolean {
+  return lastUsedAt == null || nowSec - lastUsedAt >= HOUSEHOLD_TOUCH_INTERVAL_SEC;
+}

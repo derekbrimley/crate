@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOUSEHOLD_PREFIX, generateHouseholdToken, hashToken, isHouseholdToken, scopeAllows } from "./householdTokens";
+import { HOUSEHOLD_PREFIX, generateHouseholdToken, hashToken, isHouseholdToken, scopeAllows, shouldTouchHouseholdToken } from "./householdTokens";
 
 describe("household tokens", () => {
   it("generates prefixed, unique tokens", () => {
@@ -27,5 +27,13 @@ describe("household tokens", () => {
     expect(scopeAllows(["read", "play"], "play")).toBe(true);
     expect(scopeAllows(["read", "play"], "edit")).toBe(false);
     expect(scopeAllows(["read"], "play")).toBe(false);
+  });
+
+  it("records last use at most once an hour", () => {
+    const now = 1_800_000_000;
+    expect(shouldTouchHouseholdToken(null, now)).toBe(true);
+    expect(shouldTouchHouseholdToken(now - 30, now)).toBe(false);
+    expect(shouldTouchHouseholdToken(now - 3599, now)).toBe(false);
+    expect(shouldTouchHouseholdToken(now - 3600, now)).toBe(true);
   });
 });
