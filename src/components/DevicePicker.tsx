@@ -64,12 +64,13 @@ export function DevicePicker() {
         aria-haspopup="menu"
         aria-expanded={open}
         title="Choose where this plays"
-        className="flex items-center gap-1.5 min-w-0 max-w-full font-mono text-[12px] cursor-pointer hover:text-crate-text transition-colors"
-        style={{ color: open ? "rgb(var(--c-accent))" : "rgb(var(--c-muted))", minHeight: 28 }}
+        aria-label={`Playing on ${deviceName}. Choose where this plays`}
+        className="flex items-center justify-center sm:justify-start gap-1.5 min-w-0 max-w-full font-mono text-[12px] cursor-pointer hover:text-crate-text transition-colors"
+        style={{ color: open ? "rgb(var(--c-accent))" : "rgb(var(--c-muted))", minHeight: 44, minWidth: 36 }}
       >
-        <DeviceIcon className="w-3.5 h-3.5 shrink-0" />
-        <span className="truncate">{deviceName}</span>
-        <span aria-hidden className="shrink-0">▾</span>
+        <DeviceIcon className="w-5 h-5 sm:w-3.5 sm:h-3.5 shrink-0" />
+        <span className="hidden sm:inline truncate">{deviceName}</span>
+        <span aria-hidden className="hidden sm:inline shrink-0">▾</span>
       </button>
 
       {open && (
@@ -80,8 +81,10 @@ export function DevicePicker() {
             className="absolute z-[60] animate-panel-open"
             style={{
               bottom: "calc(100% + 6px)",
-              left: 0,
+              // Opens leftward: the button sits just left of the transport controls.
+              right: 0,
               width: 260,
+              maxWidth: "calc(100vw - 24px)",
               background: "rgb(var(--c-elevated))",
               border: "1px solid rgb(var(--c-border))",
               boxShadow: "0 8px 32px rgba(0,0,0,0.85)",
