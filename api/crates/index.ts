@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getAuthenticatedUser } from "../../lib/auth";
-import { getAllConfig, getItems, getLastPicksForUser, setConfig, deleteConfigKeys } from "../../lib/queries";
+import { getAllConfig, getItems, getLastPicksForUser, setConfig, deleteConfigKeys, recordMissedListens } from "../../lib/queries";
+import { getRecentlyPlayed } from "../../lib/spotify";
+import { listenSessions } from "../../lib/plays";
 import { normalizeCrates, seedCrates, cratePool } from "../../lib/crates";
 import { suggestionItems } from "../../lib/suggestions";
 import { buildShelves, DEFAULT_SHELF_SIZE } from "../../lib/shelves";
@@ -51,6 +53,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.json({ shelves: buildShelves(config.crates, items, picks, size) });
   }
 
+  // Count listens Spotify knows about that never reached Crate, before the
+  // play stats are read. Capped so a slow Spotify never holds up the page.
+  await Promise.race([
+    backfillRecentListens(user.id),
+    new Promise((r) => setTimeout(r, BACKFILL_TIMEOUT_MS)),
+  ]);
+
   const [config, recentPicks] = await Promise.all([
     getAllConfig(user.id),
     getLastPicksForUser(user.id),
@@ -70,6 +79,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   res.json({ _config: { ...config, crates }, _picks: recentPicks });
+}
+
+const BACKFILL_TIMEOUT_MS = 2500;
+
+async function backfillRecentListens(userId: number): Promise<void> {
+  try {
+    const recent = await getRecentlyPlayed(userId);
+    if (!recent) return; // signed in before the recently-played permission
+    await recordMissedListens(userId, listenSessions(recent), "spotify");
+  } catch (err) {
+    console.warn("Recently played backfill failed", err);
+  }
 }
 
 async function sendSuggestions(user: User, target: string, res: VercelResponse) {

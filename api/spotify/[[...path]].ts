@@ -72,6 +72,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(204).end();
   }
 
+  // PUT /api/spotify/seen — the player saw a new album or playlist playing.
+  // Counts it as a pick unless it already has one in the replay window, which
+  // catches plays started in the Spotify app, or whose play request was lost
+  // when the page went to the background. The client sends this once per new
+  // context, so the poll itself never writes.
+  if (route === "seen" && req.method === "PUT") {
+    const { context_uri, source } = req.body as { context_uri?: string; source?: string };
+    const target = typeof context_uri === "string" ? parsePlayTarget(context_uri) : null;
+    if (!target) return res.status(400).json({ error: "context_uri must be an album or playlist URI" });
+    const mode = typeof source === "string" && source.trim() ? source.trim().slice(0, 100) : "spotify";
+    try {
+      const recorded = await recordPlay(user.id, target, mode);
+      return res.json({ recorded });
+    } catch (err) {
+      console.warn("Failed to record seen play", err);
+      return res.status(500).json({ error: "Failed to record play" });
+    }
+  }
+
   // GET /api/spotify/devices — Spotify Connect targets for playback
   if (route === "devices" && req.method === "GET") {
     try {
@@ -97,6 +116,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               duration: state.item.duration_ms,
               position: state.progress_ms ?? 0,
               paused: !state.is_playing,
+              // The album or playlist it's playing from, so the client can
+              // count a play that started somewhere other than Crate.
+              context_uri: state.context?.uri ?? null,
               // The album the track belongs to, so the client can open its
               // details pane straight from the player bar.
               album: state.item.album

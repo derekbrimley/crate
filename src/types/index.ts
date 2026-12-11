@@ -180,6 +180,8 @@ export interface PlaybackState {
     duration: number;
     position: number;
     paused: boolean;
+    // The album or playlist it's playing from, when Spotify says.
+    context_uri: string | null;
     // The album this track belongs to — null for podcast episodes.
     album: PlayingAlbum | null;
   } | null;
