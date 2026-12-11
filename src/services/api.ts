@@ -17,20 +17,32 @@ import { supabase } from "../lib/supabase";
 
 const BASE = "/api";
 
-async function request<T>(
-  path: string,
-  options: RequestInit = {}
-): Promise<T> {
+/** The current access token, refreshed first if it has expired. */
+export async function getAccessToken(): Promise<string | undefined> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
+  return session?.access_token;
+}
+
+/**
+ * With `accessToken` the fetch is issued synchronously, before this returns:
+ * a request fired just before the page is backgrounded must not wait on
+ * anything first, or it may never be sent.
+ */
+async function request<T>(
+  path: string,
+  options: RequestInit & { accessToken?: string } = {}
+): Promise<T> {
+  const { accessToken: given, ...init } = options;
+  const token = given ?? (await getAccessToken());
 
   const res = await fetch(`${BASE}${path}`, {
-    ...options,
+    ...init,
     headers: {
       "Content-Type": "application/json",
-      ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
-      ...options.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init.headers,
     },
   });
 
@@ -215,10 +227,11 @@ export async function playOnSpotify(
   spotifyUri: string,
   deviceId?: string,
   positionOffset?: number,
-  opts: { waitForDevice?: boolean; source?: string } = {}
+  opts: { waitForDevice?: boolean; source?: string; accessToken?: string } = {}
 ): Promise<void> {
   await request("/spotify/play", {
     method: "PUT",
+    accessToken: opts.accessToken,
     // keepalive lets the request survive the page being backgrounded, which is
     // exactly what happens when we deep-link into the Spotify app alongside it.
     keepalive: opts.waitForDevice,
@@ -229,6 +242,17 @@ export async function playOnSpotify(
       ...(opts.waitForDevice ? { wait_for_device: true } : {}),
       ...(opts.source ? { source: opts.source } : {}),
     }),
+  });
+}
+
+/**
+ * Tells the server an album or playlist is playing, so it counts as a pick if
+ * nothing recorded it (started in the Spotify app, or the play request was lost).
+ */
+export async function reportNowPlaying(contextUri: string, source?: string): Promise<void> {
+  await request("/spotify/seen", {
+    method: "PUT",
+    body: JSON.stringify({ context_uri: contextUri, ...(source ? { source } : {}) }),
   });
 }
 

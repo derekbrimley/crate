@@ -424,6 +424,8 @@ export interface SpotifyPlaybackState {
   is_playing: boolean;
   progress_ms: number | null;
   device: SpotifyDevice | null;
+  /** What it's playing from (album, playlist, artist...); null for some sources. */
+  context?: { uri: string; type: string } | null;
   item: {
     uri: string;
     name: string;
@@ -465,6 +467,26 @@ export async function getPlaybackState(
   if (res.status === 204) return null;
   if (!res.ok) throw new Error(`Spotify playback state failed: ${res.status}`);
   return (await res.json()) as SpotifyPlaybackState;
+}
+
+/**
+ * The user's last 50 played tracks with what they were played from. Needs the
+ * user-read-recently-played scope; returns null when the token lacks it (users
+ * who signed in before it was added), so callers can skip quietly.
+ */
+export async function getRecentlyPlayed(
+  userId: number
+): Promise<{ playedAt: number; contextUri: string | null }[] | null> {
+  const res = await spotifyFetch(userId, "/me/player/recently-played?limit=50");
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`Spotify recently played failed: ${res.status}`);
+  const data = (await res.json()) as {
+    items?: { played_at: string; context: { uri: string } | null }[];
+  };
+  return (data.items ?? []).map((i) => ({
+    playedAt: Math.floor(Date.parse(i.played_at) / 1000),
+    contextUri: i.context?.uri ?? null,
+  }));
 }
 
 export async function startPlayback(

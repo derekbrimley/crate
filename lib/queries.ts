@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "./supabaseAdmin";
-import { isRepeatPlay, type PlayTarget } from "./plays";
+import { isRepeatPlay, isUnrecordedListen, REPLAY_WINDOW_SECONDS, type ListenSession, type PlayTarget } from "./plays";
 import { HOUSEHOLD_TOUCH_INTERVAL_SEC } from "./householdTokens";
 import { isMissingMetadata } from "./filters";
 import type { User, Item, Pick, LastPickInfo, FriendRecommendation } from "./types";
@@ -246,9 +246,10 @@ export async function recordPick(
   userId: number,
   itemId: number,
   mode: string,
-  context: string | null = null
+  context: string | null = null,
+  pickedAt?: number
 ): Promise<Pick> {
-  const now = Math.floor(Date.now() / 1000);
+  const now = pickedAt ?? Math.floor(Date.now() / 1000);
   const { data, error } = await supabaseAdmin
     .from("picks")
     .insert({ user_id: userId, item_id: itemId, mode, context, picked_at: now })
@@ -293,6 +294,59 @@ export async function recordPlay(
 
   await recordPick(userId, item.id, mode);
   return true;
+}
+
+/**
+ * Records a pick for each listen of a library item that has none yet, dated
+ * when the listen started. Catches plays that never went through
+ * PUT /api/spotify/play: started in the Spotify app itself, or whose play
+ * request was lost. Reads only, unless something is missing. Returns how many
+ * picks were added.
+ */
+export async function recordMissedListens(
+  userId: number,
+  sessions: ListenSession[],
+  mode: string
+): Promise<number> {
+  if (sessions.length === 0) return 0;
+  const ids = [...new Set(sessions.map((s) => s.target.externalId))];
+  const { data: items, error } = await supabaseAdmin
+    .from("items")
+    .select("id, external_id, media_type")
+    .eq("user_id", userId)
+    .in("external_id", ids);
+  if (error) throw error;
+  const itemFor = (t: PlayTarget) =>
+    (items ?? []).find((i) => i.external_id === t.externalId && i.media_type === t.mediaType);
+
+  const owned = sessions
+    .map((s) => ({ session: s, item: itemFor(s.target) }))
+    .filter((x): x is { session: ListenSession; item: { id: number; external_id: string; media_type: string } } => !!x.item);
+  if (owned.length === 0) return 0;
+
+  const since = Math.min(...owned.map((x) => x.session.startedAt)) - REPLAY_WINDOW_SECONDS;
+  const { data: picks, error: picksError } = await supabaseAdmin
+    .from("picks")
+    .select("item_id, picked_at")
+    .eq("user_id", userId)
+    .in("item_id", [...new Set(owned.map((x) => x.item.id))])
+    .gte("picked_at", since);
+  if (picksError) throw picksError;
+
+  const times = new Map<number, number[]>();
+  for (const p of picks ?? []) times.set(p.item_id, [...(times.get(p.item_id) ?? []), p.picked_at]);
+
+  const rows: { user_id: number; item_id: number; mode: string; context: null; picked_at: number }[] = [];
+  for (const { session, item } of owned) {
+    const known = times.get(item.id) ?? [];
+    if (!isUnrecordedListen(session, known)) continue;
+    rows.push({ user_id: userId, item_id: item.id, mode, context: null, picked_at: session.startedAt });
+    times.set(item.id, [...known, session.startedAt]);
+  }
+  if (rows.length === 0) return 0;
+  const { error: insertError } = await supabaseAdmin.from("picks").insert(rows);
+  if (insertError) throw insertError;
+  return rows.length;
 }
 
 export async function getPickHistory(

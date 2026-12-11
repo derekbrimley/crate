@@ -6,6 +6,8 @@ import {
   controlPlayback,
   playOnSpotify,
   transferPlayback,
+  getAccessToken,
+  reportNowPlaying,
 } from "../services/api";
 
 /**
@@ -34,6 +36,9 @@ interface PlayerContextValue {
   position: number;
   duration: number;
   volume: number;
+  /** Why the last play didn't start, shown until the next play or until it starts anyway. */
+  playError: string | null;
+  dismissPlayError(): void;
   /** `source` is where the play started; the server records it as the pick's mode. */
   playAlbum(uri: string, offset?: number, source?: string): Promise<void>;
   togglePlay(): Promise<void>;
@@ -55,6 +60,8 @@ const PlayerContext = createContext<PlayerContextValue>({
   position: 0,
   duration: 0,
   volume: 1,
+  playError: null,
+  dismissPlayError: () => {},
   playAlbum: noop,
   togglePlay: noop,
   next: noop,
@@ -65,6 +72,15 @@ const PlayerContext = createContext<PlayerContextValue>({
 });
 
 const POLL_PLAYING_MS = 5000;
+/** A play seen this soon after Crate asked for it is credited to where it was asked from. */
+const ATTEMPT_CREDIT_MS = 15 * 60 * 1000;
+
+function playErrorMessage(err: unknown): string {
+  if ((err as { code?: string }).code === "NO_DEVICE") {
+    return "Couldn't start it in Spotify. Press play there and it will still count.";
+  }
+  return "Couldn't start playback. If you play it in Spotify, it will still count.";
+}
 const POLL_IDLE_MS = 20000;
 
 /** Browser-tab players cap at 256kbps, so they're never a playback target. */
@@ -81,6 +97,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(1);
+  const [playError, setPlayError] = useState<string | null>(null);
+
+  // The last album Crate asked Spotify to play, and from where, so a play the
+  // server didn't record (its request was lost) is still credited to that crate.
+  const lastAttemptRef = useRef<{ uri: string; source?: string; at: number } | null>(null);
+  // The album or playlist last reported as playing. Reported once per change,
+  // so polling itself never causes a database write.
+  const reportedContextRef = useRef<string | null>(null);
+  // While a play request is in flight the server is about to record it, so a
+  // report then could race it into a second pick; the next poll reports instead.
+  const playInFlightRef = useRef(false);
 
   // Drives the poll cadence without making the poll effect depend on state.
   const isPlayingRef = useRef(false);
@@ -106,6 +133,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setDuration(state.playing.duration);
       isPlayingRef.current = !state.playing.paused;
       positionBaseRef.current = { position: state.playing.position, at: performance.now() };
+
+      const ctx = state.playing.context_uri;
+      if (!state.playing.paused && ctx && /^spotify:(album|playlist):/.test(ctx) && ctx !== reportedContextRef.current && !playInFlightRef.current) {
+        reportedContextRef.current = ctx;
+        const attempt = lastAttemptRef.current;
+        const credited = attempt && attempt.uri === ctx && Date.now() - attempt.at < ATTEMPT_CREDIT_MS;
+        // It's playing after all (e.g. started by hand in Spotify), so the error no longer applies.
+        if (credited) setPlayError(null);
+        reportNowPlaying(ctx, credited ? attempt.source : undefined)
+          .catch((err) => { console.warn("Now playing report failed", err); });
+      }
     } else {
       setCurrentTrack(null);
       setPaused(true);
@@ -175,6 +213,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
    * app registers as a device.
    */
   const playAlbum = useCallback(async (uri: string, offset?: number, source?: string) => {
+    lastAttemptRef.current = { uri, source, at: Date.now() };
+    setPlayError(null);
     let active: string | undefined;
     try {
       const { devices } = await getSpotifyDevices();
@@ -184,15 +224,29 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (active) {
-      await playOnSpotify(uri, active, offset, { source });
+      try {
+        await playOnSpotify(uri, active, offset, { source });
+      } catch (err) {
+        setPlayError(playErrorMessage(err));
+        throw err;
+      }
       setTimeout(() => { void pollState(); }, 700);
       return;
     }
 
     // Fire the play request before navigating: it is marked keepalive so it
     // survives this page being backgrounded when Spotify takes the foreground.
-    const started = playOnSpotify(uri, undefined, offset, { waitForDevice: true, source })
-      .catch((err) => { console.warn("Spotify play failed", err); });
+    // The token is fetched (and refreshed if expired) first, so the request
+    // leaves synchronously; otherwise the page can be frozen in the background
+    // while still waiting on the token, and the request is never sent.
+    const accessToken = await getAccessToken();
+    playInFlightRef.current = true;
+    const started = playOnSpotify(uri, undefined, offset, { waitForDevice: true, source, accessToken })
+      .catch((err) => {
+        console.warn("Spotify play failed", err);
+        setPlayError(playErrorMessage(err));
+      })
+      .finally(() => { playInFlightRef.current = false; });
     window.location.href = uri;
     await started;
     void pollState();
@@ -263,11 +317,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, [pollState]);
 
+  const dismissPlayError = useCallback(() => setPlayError(null), []);
+
   return (
     <PlayerContext.Provider
       value={{
         deviceId, deviceName, supportsVolume,
         currentTrack, paused, position, duration, volume,
+        playError, dismissPlayError,
         playAlbum, togglePlay, next, previous, seek, setVolume, moveTo,
       }}
     >

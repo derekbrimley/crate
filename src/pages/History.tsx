@@ -37,6 +37,7 @@ const MODE_SYMBOLS: Record<string, { label: string }> = {
   history:      { label: "History" },
   now_playing:  { label: "Now Playing" },
   play:         { label: "Played" },
+  spotify:      { label: "Spotify" },
 };
 
 function formatDate(timestamp: number): string {

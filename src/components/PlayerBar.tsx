@@ -15,10 +15,34 @@ export function PlayerBar() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const {
     currentTrack, paused, togglePlay, next, previous, position, duration,
-    volume, seek, setVolume, supportsVolume,
+    volume, seek, setVolume, supportsVolume, playError, dismissPlayError,
   } = usePlayer();
 
-  if (!currentTrack) return null;
+  const notice = playError && (
+    <div
+      role="alert"
+      className="flex items-center gap-3 px-4 py-2 border-t font-mono text-[13px] text-crate-text"
+      style={{ background: "rgb(var(--c-elevated))", borderColor: "rgb(var(--c-border))" }}
+    >
+      <p className="flex-1 min-w-0">{playError}</p>
+      <button
+        type="button"
+        onClick={dismissPlayError}
+        aria-label="Dismiss"
+        className="shrink-0 w-8 h-8 flex items-center justify-center text-crate-muted hover:text-crate-text cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+  );
+
+  if (!currentTrack) {
+    return notice ? (
+      <div className="fixed left-0 right-0 z-50" style={{ bottom: "calc(var(--nav-h) + var(--safe-b))" }}>
+        {notice}
+      </div>
+    ) : null;
+  }
 
   const btn = "flex items-center justify-center w-14 h-14 text-crate-text/80 hover:text-crate-text transition-colors cursor-pointer";
 
@@ -32,6 +56,7 @@ export function PlayerBar() {
       {detailsOpen && album && (
         <NowPlayingSheet album={album} onClose={() => setDetailsOpen(false)} />
       )}
+      {notice}
 
       <div
         className="relative z-50 flex flex-col gap-1 px-4 py-2 border-t"
