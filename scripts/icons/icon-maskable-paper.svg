@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs></defs>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g transform="translate(256 250) scale(0.74) translate(-256 -256)">
+  <!-- crate back wall, seen over the front -->
+  <rect x="72" y="262" width="368" height="56" rx="4" fill="#555555" stroke="#000000" stroke-width="8"/>
+  <rect x="72" y="262" width="368" height="10" rx="3" fill="#555555"/>
+
+  <!-- the disc, half out of its case -->
+  <clipPath id="discClip"><circle cx="256" cy="196" r="118"/></clipPath>
+  <circle cx="256" cy="196" r="118" fill="#e2e2e2"/>
+  
+      <g clip-path="url(#discClip)">
+        <path d="M256 196 L168.3 117.0 A118 118 0 0 1 239.6 79.1Z" fill="#ffffff"/>
+        <path d="M256 196 L343.7 275.0 A118 118 0 0 1 272.4 312.9Z" fill="#ffffff"/>
+        <path d="M256 196 L296.4 85.1 A118 118 0 0 1 343.7 117.0Z" fill="#b4b4b4"/>
+        <path d="M256 196 L215.6 306.9 A118 118 0 0 1 168.3 275.0Z" fill="#b4b4b4"/>
+      </g>
+  <circle cx="256" cy="196" r="92" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
+  <circle cx="256" cy="196" r="118" fill="none" stroke="#000000" stroke-width="8"/>
+  <circle cx="256" cy="196" r="38" fill="#ffffff" stroke="#000000" stroke-width="5"/>
+  <circle cx="256" cy="196" r="14" fill="#ffffff" stroke="#000000" stroke-width="6"/>
+
+  <!-- jewel case -->
+  
+  <rect x="124" y="216" width="264" height="140" rx="6" fill="#ffffff" stroke="#000000" stroke-width="8"/>
+  <rect x="154" y="228" width="222" height="120" rx="2" fill="#000000"/>
+  <path d="M172 250 H292 M172 268 H244" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/><rect x="318" y="244" width="40" height="40" rx="4" fill="#ffffff"/>
+  <rect x="128" y="220" width="22" height="132" fill="#ffffff"/>
+  <path d="M132 236 H146 M132 252 H146 M132 268 H146 M132 284 H146 M132 300 H146" stroke="#000000" stroke-width="3"/>
+  <path d="M150 218 V352" stroke="#000000" stroke-width="4"/>
+  
+
+  <!-- crate front: two slats between corner posts -->
+  <rect x="64" y="304" width="384" height="148" rx="6" fill="#000000" stroke="#000000" stroke-width="8"/>
+  <rect x="64" y="304" width="384" height="66" rx="5" fill="#3a3a3a" stroke="#000000" stroke-width="8"/>
+  <rect x="64" y="384" width="384" height="68" rx="5" fill="#3a3a3a" stroke="#000000" stroke-width="8"/>
+  <g stroke="#8a8a8a" stroke-opacity="1" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M108 326 C160 320 190 332 222 326"/><path d="M300 356 C340 350 360 360 404 352"/>
+    <path d="M110 410 C170 402 230 418 300 408"/><path d="M180 432 C240 426 300 440 400 430"/>
+  </g>
+  <rect x="216" y="322" width="80" height="26" rx="13" fill="#000000" stroke="#000000" stroke-width="4"/>
+  <rect x="64" y="304" width="36" height="148" rx="5" fill="#000000" stroke="#000000" stroke-width="8"/>
+  <rect x="412" y="304" width="36" height="148" rx="5" fill="#000000" stroke="#000000" stroke-width="8"/>
+  <g fill="#ffffff">
+    <circle cx="82" cy="322" r="5"/><circle cx="82" cy="352" r="5"/><circle cx="82" cy="404" r="5"/><circle cx="82" cy="434" r="5"/>
+    <circle cx="430" cy="322" r="5"/><circle cx="430" cy="352" r="5"/><circle cx="430" cy="404" r="5"/><circle cx="430" cy="434" r="5"/>
+  </g>
+  </g>
+</svg>

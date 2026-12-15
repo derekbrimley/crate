@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><radialGradient id="bg" cx="50%" cy="62%" r="70%"><stop offset="0" stop-color="#3a1d0b"/><stop offset=".55" stop-color="#160c08"/><stop offset="1" stop-color="#09070a"/></radialGradient>
+      <radialGradient id="silver" cx="42%" cy="38%" r="70%">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d9dbe2"/><stop offset=".8" stop-color="#a9adb8"/><stop offset="1" stop-color="#e4e6ec"/>
+      </radialGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0743a"/><stop offset="1" stop-color="#7a4719"/></linearGradient>
+      <linearGradient id="post" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5422"/><stop offset="1" stop-color="#5e3512"/></linearGradient>
+      <linearGradient id="insert" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".6" stop-color="#e0400a"/><stop offset="1" stop-color="#9c1d06"/></linearGradient>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 250) scale(0.74) translate(-256 -256)">
+  <!-- crate back wall, seen over the front -->
+  <rect x="72" y="262" width="368" height="56" rx="4" fill="#3b220f" stroke="#1a0d05" stroke-width="4"/>
+  <rect x="72" y="262" width="368" height="10" rx="3" fill="#5a3618"/>
+
+  <!-- the disc, half out of its case -->
+  <clipPath id="discClip"><circle cx="256" cy="196" r="118"/></clipPath>
+  <circle cx="256" cy="196" r="118" fill="url(#silver)"/>
+  
+      <g clip-path="url(#discClip)" filter="url(#soft)" opacity=".75">
+        <path d="M256 196 L145.1 155.6 A118 118 0 0 1 177.0 108.3Z" fill="#ff3d6e"/>
+        <path d="M256 196 L177.0 108.3 A118 118 0 0 1 219.5 83.8Z" fill="#ffd23d"/>
+        <path d="M256 196 L219.5 83.8 A118 118 0 0 1 268.3 78.6Z" fill="#46e38a"/>
+        <path d="M256 196 L268.3 78.6 A118 118 0 0 1 318.5 95.9Z" fill="#3db4ff"/>
+        <path d="M256 196 L318.5 95.9 A118 118 0 0 1 358.2 137.0Z" fill="#a65cff"/>
+        <path d="M256 196 L366.9 236.4 A118 118 0 0 1 335.0 283.7Z" fill="#ff3d6e"/>
+        <path d="M256 196 L335.0 283.7 A118 118 0 0 1 292.5 308.2Z" fill="#ffd23d"/>
+        <path d="M256 196 L292.5 308.2 A118 118 0 0 1 243.7 313.4Z" fill="#46e38a"/>
+        <path d="M256 196 L243.7 313.4 A118 118 0 0 1 193.5 296.1Z" fill="#3db4ff"/>
+        <path d="M256 196 L193.5 296.1 A118 118 0 0 1 153.8 255.0Z" fill="#a65cff"/>
+      </g>
+      <g clip-path="url(#discClip)" opacity=".55"><path d="M256 196 L190.0 98.2 A118 118 0 0 1 219.5 83.8Z" fill="#ffffff" filter="url(#soft)"/></g>
+  <circle cx="256" cy="196" r="112" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="2"/>
+  <circle cx="256" cy="196" r="118" fill="none" stroke="#7d828f" stroke-width="4"/>
+  <circle cx="256" cy="196" r="38" fill="#e9ebf0" stroke="#9aa0ac" stroke-width="2"/>
+  <circle cx="256" cy="196" r="14" fill="#0e0907" stroke="#7d828f" stroke-width="2"/>
+
+  <!-- jewel case -->
+  <rect x="128" y="222" width="264" height="120" fill="#000" opacity=".45" filter="url(#shadow)"/>
+  <rect x="124" y="216" width="264" height="140" rx="6" fill="#2a1d16" stroke="#0d0704" stroke-width="4"/>
+  <rect x="154" y="228" width="222" height="120" rx="2" fill="url(#insert)"/>
+  <path d="M172 250 H292 M172 268 H244" stroke="#ffe0c2" stroke-width="8" stroke-linecap="round"/><rect x="318" y="244" width="40" height="40" rx="4" fill="#ffe0c2" opacity=".85"/>
+  <rect x="128" y="220" width="22" height="132" fill="#1a110c"/>
+  <path d="M132 236 H146 M132 252 H146 M132 268 H146 M132 284 H146 M132 300 H146" stroke="#4a372a" stroke-width="3"/>
+  <path d="M150 218 V352" stroke="#0d0704" stroke-width="2"/>
+  <path d="M146 224 H376" stroke="#ffffff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- crate front: two slats between corner posts -->
+  <rect x="64" y="304" width="384" height="148" rx="6" fill="#170b04" stroke="#1a0d05" stroke-width="4"/>
+  <rect x="64" y="304" width="384" height="66" rx="5" fill="url(#wood)" stroke="#1a0d05" stroke-width="4"/>
+  <rect x="64" y="384" width="384" height="68" rx="5" fill="url(#wood)" stroke="#1a0d05" stroke-width="4"/>
+  <g stroke="#5e3512" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M108 326 C160 320 190 332 222 326"/><path d="M300 356 C340 350 360 360 404 352"/>
+    <path d="M110 410 C170 402 230 418 300 408"/><path d="M180 432 C240 426 300 440 400 430"/>
+  </g>
+  <rect x="216" y="322" width="80" height="26" rx="13" fill="#170b04" stroke="#1a0d05" stroke-width="2"/>
+  <rect x="64" y="304" width="36" height="148" rx="5" fill="url(#post)" stroke="#1a0d05" stroke-width="4"/>
+  <rect x="412" y="304" width="36" height="148" rx="5" fill="url(#post)" stroke="#1a0d05" stroke-width="4"/>
+  <g fill="#2a1608">
+    <circle cx="82" cy="322" r="5"/><circle cx="82" cy="352" r="5"/><circle cx="82" cy="404" r="5"/><circle cx="82" cy="434" r="5"/>
+    <circle cx="430" cy="322" r="5"/><circle cx="430" cy="352" r="5"/><circle cx="430" cy="404" r="5"/><circle cx="430" cy="434" r="5"/>
+  </g>
+  </g>
+</svg>
