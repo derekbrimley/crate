@@ -8,6 +8,10 @@ export type Theme = "neon" | "paper";
 
 const STORAGE_KEY = "crate-theme";
 const THEME_COLORS: Record<Theme, string> = { neon: "#09070a", paper: "#ffffff" };
+// Paper gets the grayscale icon set (public/*-paper.png), so installing the app
+// from a monochrome screen puts the grayscale icon on its home screen.
+const MANIFESTS: Record<Theme, string> = { neon: "/manifest.webmanifest", paper: "/manifest-paper.webmanifest" };
+const TOUCH_ICONS: Record<Theme, string> = { neon: "/apple-touch-icon.png", paper: "/apple-touch-icon-paper.png" };
 
 export function getTheme(): Theme {
   return document.documentElement.dataset.theme === "paper" ? "paper" : "neon";
@@ -18,6 +22,8 @@ export function applyTheme(theme: Theme) {
   if (theme === "paper") root.dataset.theme = "paper";
   else delete root.dataset.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", MANIFESTS[theme]);
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", TOUCH_ICONS[theme]);
   try {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {
