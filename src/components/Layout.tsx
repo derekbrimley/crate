@@ -9,8 +9,7 @@ interface LayoutProps {
 }
 
 export function Layout({ children, title, headerRight }: LayoutProps) {
-  const { currentTrack } = usePlayer();
-  const barVisible = !!currentTrack;
+  const { barVisible } = usePlayer();
 
   return (
     <div className="min-h-screen bg-crate-bg flex flex-col">
@@ -23,7 +22,7 @@ export function Layout({ children, title, headerRight }: LayoutProps) {
             paddingTop: "var(--safe-t)",
           }}
         >
-          <div className="max-w-xl lg:max-w-4xl mx-auto px-5 h-[60px] flex items-center justify-between">
+          <div className="max-w-xl md:max-w-3xl lg:max-w-6xl mx-auto px-5 h-[60px] flex items-center justify-between">
             <h1
               className="font-display text-[22px] leading-none text-crate-text tracking-widest"
               style={{ letterSpacing: "0.18em" }}
@@ -36,7 +35,7 @@ export function Layout({ children, title, headerRight }: LayoutProps) {
       )}
       {/* Room to scroll the last row clear of the bottom nav (and player bar). */}
       <main
-        className="flex-1 max-w-xl lg:max-w-4xl mx-auto w-full"
+        className="flex-1 max-w-xl md:max-w-3xl lg:max-w-6xl mx-auto w-full"
         style={{ paddingBottom: `calc(var(--nav-h) + var(--safe-b) + ${barVisible ? "var(--player-h) + 32px" : "32px"})` }}
       >
         {children}

@@ -296,3 +296,95 @@ export function applyFilters(
     return active.some((r) => evaluate(item, r, pickStats));
   });
 }
+
+// ── Plain-words descriptions ───────────────────────────────────────────────
+
+/** 365 → "a year", 180 → "6 months", 14 → "2 weeks", 10 → "10 days". */
+export function describeDays(raw: string): string {
+  const days = Number(raw);
+  if (!Number.isFinite(days) || days <= 0) return `${raw} days`;
+  const unit = (n: number, one: string, many: string) => (n === 1 ? `a ${one}` : `${n} ${many}`);
+  if (days % 365 === 0) return unit(days / 365, "year", "years");
+  if (days % 30 === 0) return unit(days / 30, "month", "months");
+  if (days % 7 === 0) return unit(days / 7, "week", "weeks");
+  return days === 1 ? "a day" : `${days} days`;
+}
+
+function listWords(values: string[], joiner: "and" | "or"): string {
+  if (values.length <= 1) return values[0] ?? "";
+  return `${values.slice(0, -1).join(", ")} ${joiner} ${values[values.length - 1]}`;
+}
+
+const TYPE_PLURALS: Record<string, string> = {
+  album: "albums",
+  compilation: "compilations",
+  single: "singles or EPs",
+  playlist: "playlists",
+};
+
+/**
+ * One rule as a phrase that follows a noun: "saved more than a year ago",
+ * "tagged jazz or soul". Null for an incomplete rule or the Everything rule.
+ */
+export function describeRule(rule: FilterRule): string | null {
+  if (rule.field === "all" || !ruleIsComplete(rule)) return null;
+  const v = rule.value.trim();
+  switch (rule.field) {
+    case "year":
+      if (rule.operator === "between") return `released between ${v} and ${rule.value2}`;
+      if (rule.operator === "before") return `released before ${v}`;
+      if (rule.operator === "after") return `released after ${v}`;
+      return `released in ${v}`;
+    case "genre": {
+      const genres = v.split(MULTI_SEP).filter(Boolean);
+      if (rule.operator === "is_not") return `not tagged ${v}`;
+      return `tagged ${listWords(genres, "or")}`;
+    }
+    case "artist":
+      return rule.operator === "contains" ? `by an artist matching “${v}”` : `by ${v}`;
+    case "type": {
+      const plural = TYPE_PLURALS[v] ?? v;
+      return rule.operator === "is_not" ? `that aren't ${plural}` : `that are ${plural}`;
+    }
+    case "explicit":
+      return rule.operator === "yes" ? "with explicit tracks" : "with no explicit tracks";
+    case "list":
+      return v === "favorite" ? "on your favorites list" : "on your recommendations list";
+    case "plays": {
+      const n = Number(v);
+      const times = n === 1 ? "once" : n === 2 ? "twice" : `${v} times`;
+      if (rule.operator === "gte") return `played at least ${times}`;
+      if (rule.operator === "lte") return n === 0 ? "never played" : `played at most ${times}`;
+      return n === 0 ? "never played" : `played exactly ${times}`;
+    }
+    case "last_played":
+      if (rule.operator === "never") return "never played";
+      if (rule.operator === "within_days") return `played in the last ${describeDays(v)}`;
+      return `not played in the last ${describeDays(v)}`;
+    case "saved":
+      if (rule.operator === "within_days") return `saved in the last ${describeDays(v)}`;
+      return `saved more than ${describeDays(v)} ago`;
+    default:
+      return null;
+  }
+}
+
+/**
+ * What a crate's filters let in, as one sentence: "Favorites saved more than
+ * a year ago and not played in the last 6 months." Null when the filters let
+ * nothing in (no complete rules), i.e. the crate is hand-picked only.
+ */
+export function describeFilters(
+  filters: { rules: FilterRule[]; matchMode: "AND" | "OR" },
+  includeRecommendations: boolean
+): string | null {
+  const complete = filters.rules.filter(ruleIsComplete);
+  if (complete.length === 0) return null;
+  const noun = includeRecommendations ? "Favorites and recommendations" : "Favorites";
+  const everything = complete.some((r) => r.field === "all");
+  if (everything && (filters.matchMode === "OR" || complete.length === 1)) {
+    return includeRecommendations ? "Everything in your library." : "Every favorite in your library.";
+  }
+  const phrases = complete.map(describeRule).filter((p): p is string => p !== null);
+  return `${noun} ${listWords(phrases, filters.matchMode === "OR" ? "or" : "and")}.`;
+}

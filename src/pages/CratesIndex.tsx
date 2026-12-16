@@ -7,6 +7,8 @@ import { CrateEditorModal, makeEmptyCrate } from "../components/CrateEditorModal
 import { useLibraryData } from "../hooks/useLibraryData";
 import { useRankedPool } from "../hooks/useRankedPool";
 import { useDataCache } from "../contexts/DataCache";
+import { usePlayer } from "../hooks/usePlayer";
+import { spotifyUriOf } from "../lib/media";
 import { cratePool, DEFAULT_WEIGHTING } from "../../lib/crates";
 import type { CrateDefinition, Item } from "../types";
 
@@ -14,7 +16,10 @@ interface CratesIndexProps {
   onLogout: () => void;
 }
 
-/** Every crate as a card; each opens its crate page. */
+/**
+ * Home: every crate as a card. Tapping a card opens the crate; its ▶ plays
+ * the crate's top pick straight away.
+ */
 export function CratesIndex({ onLogout }: CratesIndexProps) {
   const navigate = useNavigate();
   const { crateDefs, saveCrateDefs, allItems, pickStats, ready } = useLibraryData();
@@ -30,8 +35,7 @@ export function CratesIndex({ onLogout }: CratesIndexProps) {
   return (
     <Layout>
       <PageHeader
-        title="Your Crates"
-        backTo="/"
+        title="Crates"
         onLogout={onLogout}
         actions={
           <HeaderAction onClick={() => setCreating(makeEmptyCrate(crateDefs.length))} title="New crate">
@@ -52,7 +56,7 @@ export function CratesIndex({ onLogout }: CratesIndexProps) {
           <p className="font-mono text-[13px] text-crate-muted" style={{ letterSpacing: "0.1em" }}>NO CRATES YET — TAP + TO MAKE ONE</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" style={{ padding: "18px 12px 100px" }}>
+        <div className="grid gap-3" style={{ padding: "18px 12px 100px", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))" }}>
           {crates.map((crate) => (
             <CrateCard
               key={crate.id}
@@ -91,36 +95,83 @@ function CrateCard({ crate, items, pickStats, onOpen }: {
   const own = [...ranked, ...resting];
   const covers = (own.length > 0 ? own : getCachedSuggestions(crate.id) ?? []).slice(0, 4);
 
+  // The record the crate page puts first: its best playable pick, or the
+  // longest-rested one when everything is in cooldown.
+  const top = ranked[0] ?? resting[0] ?? null;
+  const topUri = top ? spotifyUriOf(top) : null;
+  const player = usePlayer();
+
+  const mosaic = covers.length === 0 ? (
+    // Nothing to show yet: one centered mark for the whole cover area.
+    <div className="aspect-square flex items-center justify-center" style={{ background: "rgb(var(--c-surface))" }}>
+      {crate.ai_suggestions ? (
+        <span style={{ fontSize: 64, color: "rgb(var(--c-rec))", textShadow: "0 0 18px rgb(var(--c-rec) / calc(0.6 * var(--tint)))" }}>✦</span>
+      ) : (
+        <VinylDisc size={72} />
+      )}
+    </div>
+  ) : (
+    <div className="grid grid-cols-2 gap-0.5 aspect-square overflow-hidden" style={{ background: "rgb(var(--c-surface))" }}>
+      {Array.from({ length: 4 }).map((_, i) => {
+        const item = covers[i];
+        return (
+          <div key={i} className="relative aspect-square" style={{ background: "rgb(var(--c-surface))" }}>
+            {item?.image_url && (
+              <img src={item.image_url} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <button
-      onClick={onOpen}
-      className="w-full text-left cursor-pointer transition-transform duration-150 active:scale-[0.98]"
+    <div
+      className="transition-transform duration-150 active:scale-[0.98]"
       style={{ background: "rgb(var(--c-elevated))", border: "1px solid rgb(var(--c-border))", padding: 8 }}
     >
-      {covers.length === 0 ? (
-        // Nothing to show yet: one centered mark for the whole cover area.
-        <div className="aspect-square flex items-center justify-center" style={{ background: "rgb(var(--c-surface))" }}>
-          {crate.ai_suggestions ? (
-            <span style={{ fontSize: 64, color: "rgb(var(--c-rec))", textShadow: "0 0 18px rgb(var(--c-rec) / calc(0.6 * var(--tint)))" }}>✦</span>
-          ) : (
-            <VinylDisc size={72} />
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-0.5 aspect-square overflow-hidden" style={{ background: "rgb(var(--c-surface))" }}>
-          {Array.from({ length: 4 }).map((_, i) => {
-            const item = covers[i];
-            return (
-              <div key={i} className="relative aspect-square" style={{ background: "rgb(var(--c-surface))" }}>
-                {item?.image_url && (
-                  <img src={item.image_url} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <div className="flex items-baseline gap-2 mt-2">
+      <div className="relative">
+        <button
+          onClick={onOpen}
+          className="block w-full cursor-pointer"
+          style={{ background: "transparent", border: "none", padding: 0 }}
+          aria-label={`Open ${crate.name || "Untitled"}`}
+        >
+          {mosaic}
+        </button>
+        {top && topUri && (
+          <button
+            type="button"
+            onClick={() => {
+              void player
+                .playAlbum(topUri, undefined, crate.id, { title: top.title, artist: top.creator, image_url: top.image_url })
+                .catch(() => {});
+            }}
+            aria-label={`Play ${top.title} from ${crate.name || "this crate"}`}
+            title={`Play ${top.title}`}
+            className="absolute bottom-2 right-2 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: "50%",
+              background: "rgb(var(--c-accent))",
+              color: "rgb(var(--c-bg))",
+              border: "2px solid rgb(var(--c-bg))",
+              boxShadow: "0 4px 14px rgba(0,0,0,0.6)",
+            }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+          </button>
+        )}
+      </div>
+      {/* The name opens the crate too; the cover button above is the labelled one. */}
+      <button
+        onClick={onOpen}
+        tabIndex={-1}
+        aria-hidden
+        className="flex items-baseline gap-2 mt-2 w-full text-left cursor-pointer"
+        style={{ background: "transparent", border: "none", padding: 0 }}
+      >
         <span className="font-display flex-1 truncate" style={{ fontSize: 18, color: "rgb(var(--c-text))", letterSpacing: "0.14em" }}>
           {crate.name.toUpperCase() || "UNTITLED"}
         </span>
@@ -128,7 +179,7 @@ function CrateCard({ crate, items, pickStats, onOpen }: {
           <span className="font-mono shrink-0" style={{ fontSize: 13, color: "rgb(var(--c-rec))" }} title="Claude suggestions on">✦</span>
         )}
         <span className="font-mono shrink-0" style={{ fontSize: 13, color: "rgb(var(--c-muted))" }}>{pool.length}</span>
-      </div>
-    </button>
+      </button>
+    </div>
   );
 }

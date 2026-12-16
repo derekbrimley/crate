@@ -76,8 +76,8 @@ function SpotifyConnectPrompt({ onConnect }: { onConnect: () => void }) {
     <div className="mt-16 flex flex-col items-center gap-5">
       <VinylDisc size={64} />
       <div className="text-center">
-        <p className="font-display text-base text-crate-muted/40 tracking-widest mb-1">SPOTIFY IMPORT</p>
-        <p className="font-mono text-[12px] text-crate-muted/40 tracking-widest">CONNECT TO IMPORT YOUR LIBRARY</p>
+        <p className="font-display text-base text-crate-muted tracking-widest mb-1">SPOTIFY IMPORT</p>
+        <p className="font-mono text-[12px] text-crate-muted tracking-widest">CONNECT TO IMPORT YOUR LIBRARY</p>
       </div>
       <button
         onClick={onConnect}
@@ -96,7 +96,7 @@ function SpotifyConnectPrompt({ onConnect }: { onConnect: () => void }) {
         </svg>
         CONNECT SPOTIFY
       </button>
-      <p className="font-mono text-[12px] text-crate-muted/30 tracking-widest">READ-ONLY ACCESS</p>
+      <p className="font-mono text-[12px] text-crate-muted tracking-widest">READ-ONLY ACCESS</p>
     </div>
   );
 }
@@ -146,14 +146,14 @@ function LibraryTab({ spotifyConnected, onConnectSpotify }: { spotifyConnected: 
 
   if (loading) return <div className="mt-16 flex justify-center"><div className="w-5 h-5 rounded-full border-2 border-crate-accent border-t-transparent animate-spin" /></div>;
   if (error && !albums.length) return <p className="mt-10 text-center font-mono text-[13px] text-crate-danger">{error}</p>;
-  if (!albums.length) return <div className="mt-16 flex flex-col items-center gap-4"><VinylDisc size={60} /><p className="font-display text-3xl text-crate-muted/20 tracking-widest">EMPTY</p></div>;
+  if (!albums.length) return <div className="mt-16 flex flex-col items-center gap-4"><VinylDisc size={60} /><p className="font-display text-3xl text-crate-muted tracking-widest">EMPTY</p></div>;
 
   return (
     <>
       {successMsg && <div className="mb-4 px-3 py-2 font-mono text-[12px] text-center" style={{ background: "rgb(var(--c-neon) / calc(0.06 * var(--tint)))", border: "1px solid rgb(var(--c-neon) / calc(0.2 * var(--tint)))", color: "rgb(var(--c-neon))", letterSpacing: "0.12em" }}>{successMsg}</div>}
       {error && <p className="mb-2 font-mono text-[13px] text-crate-danger">{error}</p>}
       <div className="flex items-center justify-between mb-3">
-        <p className="font-mono text-[12px] text-crate-muted/60" style={{ letterSpacing: "0.12em" }}>{albums.length}/{total} RECORDS</p>
+        <p className="font-mono text-[12px] text-crate-muted" style={{ letterSpacing: "0.12em" }}>{albums.length}/{total} RECORDS</p>
         {selectableAlbums.length > 0 && (
           <button onClick={toggleAll} className="font-mono text-[12px] text-crate-accent hover:text-crate-accent-dim transition-colors" style={{ letterSpacing: "0.12em" }}>
             {selected.size === selectableAlbums.length ? "DESELECT ALL" : "SELECT ALL"}
@@ -275,7 +275,7 @@ function PlaylistsTab({ spotifyConnected, onConnectSpotify }: { spotifyConnected
             </span>
           ) : (
             <>
-              <span className="font-mono text-[12px] text-crate-muted/60 mr-1" style={{ letterSpacing: "0.12em" }}>SAVE PLAYLIST</span>
+              <span className="font-mono text-[12px] text-crate-muted mr-1" style={{ letterSpacing: "0.12em" }}>SAVE PLAYLIST</span>
               <button onClick={() => savePlaylist(active, "favorite")} disabled={savingAs !== null}
                 className="font-mono text-[13px] px-3 min-h-[44px] transition-all duration-150 disabled:opacity-40"
                 style={{ background: "rgb(var(--c-accent) / calc(0.1 * var(--tint)))", border: "1px solid rgb(var(--c-accent) / calc(0.4 * var(--tint)))", color: "rgb(var(--c-accent))", letterSpacing: "0.12em" }}>
@@ -289,17 +289,17 @@ function PlaylistsTab({ spotifyConnected, onConnectSpotify }: { spotifyConnected
             </>
           )}
         </div>
-        <p className="font-mono text-[12px] text-crate-muted/60 mb-2" style={{ letterSpacing: "0.12em" }}>OR ADD ITS ALBUMS</p>
+        <p className="font-mono text-[12px] text-crate-muted mb-2" style={{ letterSpacing: "0.12em" }}>OR ADD ITS ALBUMS</p>
         {successMsg && <div className="mb-4 px-3 py-2 font-mono text-[12px] text-center" style={{ background: "rgb(var(--c-neon) / calc(0.06 * var(--tint)))", border: "1px solid rgb(var(--c-neon) / calc(0.2 * var(--tint)))", color: "rgb(var(--c-neon))", letterSpacing: "0.12em" }}>{successMsg}</div>}
         {error && <p className="mb-2 font-mono text-[13px] text-crate-danger">{error}</p>}
         {loadingAlbums ? (
           <div className="mt-10 flex justify-center"><div className="w-5 h-5 rounded-full border-2 border-crate-accent border-t-transparent animate-spin" /></div>
         ) : plAlbums.length === 0 ? (
-          <p className="mt-10 text-center font-mono text-[12px] text-crate-muted/50" style={{ letterSpacing: "0.1em" }}>NO ALBUMS IN THIS PLAYLIST</p>
+          <p className="mt-10 text-center font-mono text-[12px] text-crate-muted" style={{ letterSpacing: "0.1em" }}>NO ALBUMS IN THIS PLAYLIST</p>
         ) : (
           <>
             <div className="flex items-center justify-between mb-3">
-              <p className="font-mono text-[12px] text-crate-muted/60" style={{ letterSpacing: "0.12em" }}>{selectableAlbums.length} AVAILABLE</p>
+              <p className="font-mono text-[12px] text-crate-muted" style={{ letterSpacing: "0.12em" }}>{selectableAlbums.length} AVAILABLE</p>
               {selectableAlbums.length > 0 && (
                 <button onClick={toggleAll} className="font-mono text-[12px] text-crate-accent hover:text-crate-accent-dim transition-colors" style={{ letterSpacing: "0.12em" }}>
                   {selected.size === selectableAlbums.length ? "DESELECT ALL" : "SELECT ALL"}
@@ -316,11 +316,11 @@ function PlaylistsTab({ spotifyConnected, onConnectSpotify }: { spotifyConnected
 
   if (loadingPl) return <div className="mt-16 flex justify-center"><div className="w-5 h-5 rounded-full border-2 border-crate-accent border-t-transparent animate-spin" /></div>;
   if (error && !playlists.length) return <p className="mt-10 text-center font-mono text-[13px] text-crate-danger">{error}</p>;
-  if (!playlists.length) return <div className="mt-16 flex flex-col items-center gap-4"><VinylDisc size={60} /><p className="font-display text-3xl text-crate-muted/20 tracking-widest">EMPTY</p></div>;
+  if (!playlists.length) return <div className="mt-16 flex flex-col items-center gap-4"><VinylDisc size={60} /><p className="font-display text-3xl text-crate-muted tracking-widest">EMPTY</p></div>;
 
   return (
     <>
-      <p className="font-mono text-[12px] text-crate-muted/60 mb-3" style={{ letterSpacing: "0.12em" }}>{playlists.length}/{totalPl} PLAYLISTS</p>
+      <p className="font-mono text-[12px] text-crate-muted mb-3" style={{ letterSpacing: "0.12em" }}>{playlists.length}/{totalPl} PLAYLISTS</p>
       <ul>
         {playlists.map((pl) => (
           <li key={pl.id} className="border-b border-crate-border/50 last:border-0">
@@ -335,7 +335,7 @@ function PlaylistsTab({ spotifyConnected, onConnectSpotify }: { spotifyConnected
                   {pl.already_added === "favorite" ? "FAVORITE" : "RECOMMENDATION"}
                 </span>
               )}
-              <svg className="w-3 h-3 text-crate-muted/40 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+              <svg className="w-3 h-3 text-crate-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
             </button>
           </li>
         ))}
