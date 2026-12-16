@@ -12,7 +12,7 @@
   --c-elevated:   26 18 16;
   --c-border:     61 40 21;
   --c-text:       242 232 210;
-  --c-muted:      144 117 88;
+  --c-muted:      156 128 97; /* 4.5:1 or better on every neon surface */
   --c-accent:     255 94 0;
   --c-accent-dim: 212 79 0;
   --c-neon:       57 255 20;

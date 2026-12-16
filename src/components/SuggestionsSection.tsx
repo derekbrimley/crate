@@ -1,5 +1,5 @@
 import React from "react";
-import { CoverGrid, GridHeading } from "./CoverGrid";
+import { CoverGrid, GridHeading, COVER_COLUMNS } from "./CoverGrid";
 import { VinylDisc } from "./VinylDisc";
 import { useSuggestions } from "../hooks/useSuggestions";
 import { usePlayer } from "../hooks/usePlayer";
@@ -36,7 +36,7 @@ export function SuggestionsSection({ target, onSelect }: SuggestionsSectionProps
     <>
       <GridHeading label="✦ SUGGESTED BY CLAUDE" action={refreshButton} />
       {loading && suggestions.length === 0 ? (
-        <div className="grid grid-cols-2 landscape:grid-cols-3 gap-x-4 gap-y-6" style={{ padding: "0 12px" }}>
+        <div className="grid gap-x-4 gap-y-6" style={{ padding: "0 12px", gridTemplateColumns: COVER_COLUMNS }}>
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i}>
               <div className="animate-pulse aspect-square" style={{ background: "rgb(var(--c-elevated))" }} />
@@ -65,10 +65,10 @@ export function SuggestionsSection({ target, onSelect }: SuggestionsSectionProps
  */
 export function SuggestionsRail({ target, onSelect }: SuggestionsSectionProps) {
   const { suggestions, loading, error, refresh } = useSuggestions(target, true);
-  const { currentTrack } = usePlayer();
+  const { barVisible } = usePlayer();
   // Header above; bottom nav (and the player bar, when it's showing) below.
   const above = "var(--header-h) + var(--safe-t)";
-  const below = `var(--nav-h) + var(--safe-b)${currentTrack ? " + var(--player-h)" : ""} + 24px`;
+  const below = `var(--nav-h) + var(--safe-b)${barVisible ? " + var(--player-h)" : ""} + 24px`;
 
   return (
     <aside

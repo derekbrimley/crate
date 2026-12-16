@@ -11,7 +11,7 @@ interface CoveragePanelProps {
 export default function CoveragePanel({ albums, genres, onClose }: CoveragePanelProps) {
   return (
     <div style={{ padding: "0 12px" }}>
-      <div className="max-w-xl lg:max-w-4xl mx-auto">
+      <div className="max-w-xl md:max-w-3xl lg:max-w-6xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <span className="font-display" style={{ fontSize: 15, color: "rgb(var(--c-text))", letterSpacing: "0.15em" }}>
             GAPS

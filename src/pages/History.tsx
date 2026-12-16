@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Layout } from "../components/Layout";
 import { VinylDisc } from "../components/VinylDisc";
-import { ProfileDropdown } from "../components/library/ProfileDropdown";
-import { ProfileButton } from "../components/PageHeader";
+import { PageHeader } from "../components/PageHeader";
 import { DetailPanel } from "../components/library/DetailPanel";
 import { useDataCache } from "../contexts/DataCache";
 import { CONTEXT_LABELS, PickHistoryEntry, Item } from "../types";
@@ -47,7 +46,24 @@ function formatDate(timestamp: number): string {
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
   if (diffDays < 7) return date.toLocaleDateString("en-US", { weekday: "long" });
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  // The year only when it isn't this one.
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+  });
+}
+
+/**
+ * Where a play started, in capitals like the crate names: a crate's name, a
+ * page, or "CRATE" for one that's since been deleted (never its raw id).
+ */
+function sourceLabel(mode: string, crateNames: Map<string, string>): string {
+  const crateName = crateNames.get(mode);
+  if (crateName) return crateName.toUpperCase();
+  if (MODE_SYMBOLS[mode]) return MODE_SYMBOLS[mode].label.toUpperCase();
+  if (mode.startsWith("crate_")) return "CRATE";
+  return mode.replace(/_/g, " ").toUpperCase();
 }
 
 function formatTime(timestamp: number): string {
@@ -62,10 +78,15 @@ interface HistoryProps {
 }
 
 export function History({ onLogout }: HistoryProps) {
-  const { history, historyLoaded, loadHistory, pickStats, crateDefs } = useDataCache();
+  const { history, historyLoaded, loadHistory, pickStats, crateDefs, crateMetaLoaded, loadCrateMeta } = useDataCache();
   const crateNames = new Map(crateDefs.map((c) => [c.id, c.name]));
   const [loading, setLoading] = useState(!historyLoaded);
-  const [showProfile, setShowProfile] = useState(false);
+
+  // Crate names label each play, so they're needed even when History is the
+  // first page opened.
+  useEffect(() => {
+    if (!crateMetaLoaded) void loadCrateMeta();
+  }, [crateMetaLoaded, loadCrateMeta]);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
 
   useEffect(() => {
@@ -83,15 +104,9 @@ export function History({ onLogout }: HistoryProps) {
     else grouped.push({ label, entries: [entry] });
   }
 
-  const profileButton = (
-    <div className="relative">
-      <ProfileButton open={showProfile} onClick={() => setShowProfile((v) => !v)} />
-      {showProfile && <ProfileDropdown onClose={() => setShowProfile(false)} onLogout={onLogout} />}
-    </div>
-  );
-
   return (
-    <Layout title="Listening Log" headerRight={profileButton}>
+    <Layout>
+      <PageHeader title="Listening Log" backTo="back" onLogout={onLogout} />
       {loading ? (
         <div className="px-5 pt-4 space-y-3">
           {[...Array(5)].map((_, i) => (
@@ -107,8 +122,8 @@ export function History({ onLogout }: HistoryProps) {
       ) : history.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <VinylDisc size={56} />
-          <p className="font-display text-3xl text-crate-muted/25 tracking-widest">EMPTY</p>
-          <p className="font-mono text-[12px] text-crate-muted/40 text-center" style={{ letterSpacing: "0.12em" }}>
+          <p className="font-display text-3xl text-crate-muted tracking-widest">EMPTY</p>
+          <p className="font-mono text-[12px] text-crate-muted text-center" style={{ letterSpacing: "0.12em" }}>
             START PICKING RECORDS
             <br />TO BUILD YOUR LOG
           </p>
@@ -134,7 +149,7 @@ export function History({ onLogout }: HistoryProps) {
                   {label.toUpperCase()}
                 </div>
                 <div className="flex-1 h-px" style={{ background: "rgb(var(--c-border) / calc(0.4 * var(--tint)))" }} />
-                <span className="font-mono text-[12px]" style={{ color: "rgb(var(--c-muted) / calc(0.4 * var(--tint)))", letterSpacing: "0.1em" }}>
+                <span className="font-mono text-[12px]" style={{ color: "rgb(var(--c-muted))", letterSpacing: "0.1em" }}>
                   {entries.length} {entries.length === 1 ? "RECORD" : "RECORDS"}
                 </span>
               </div>
@@ -142,10 +157,7 @@ export function History({ onLogout }: HistoryProps) {
               {/* Entries */}
               <ul className="px-5">
                 {entries.map((entry, i) => {
-                  const crateName = crateNames.get(entry.mode);
-                  const modeInfo = crateName
-                    ? { label: crateName.toUpperCase() }
-                    : MODE_SYMBOLS[entry.mode] || { label: entry.mode.toUpperCase() };
+                  const modeInfo = { label: sourceLabel(entry.mode, crateNames) };
                   const contextInfo = entry.context ? CONTEXT_LABELS[entry.context] : null;
 
                   return (
@@ -200,7 +212,7 @@ export function History({ onLogout }: HistoryProps) {
                         <div className="flex items-center gap-1.5 mt-1">
                           <span
                             className="font-mono"
-                            style={{ fontSize: 12, color: "rgb(var(--c-muted) / calc(0.5 * var(--tint)))", letterSpacing: "0.08em" }}
+                            style={{ fontSize: 12, color: "rgb(var(--c-muted))", letterSpacing: "0.08em" }}
                           >
                             {entry.context && contextInfo
                               ? `${modeInfo.label} · ${contextInfo.label.toUpperCase()}`
@@ -212,7 +224,7 @@ export function History({ onLogout }: HistoryProps) {
                       {/* Time */}
                       <span
                         className="font-mono shrink-0 tabular-nums"
-                        style={{ fontSize: 12, color: "rgb(var(--c-muted) / calc(0.45 * var(--tint)))", letterSpacing: "0.05em" }}
+                        style={{ fontSize: 12, color: "rgb(var(--c-muted))", letterSpacing: "0.05em" }}
                       >
                         {formatTime(entry.picked_at_ts)}
                       </span>

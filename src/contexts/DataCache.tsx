@@ -15,6 +15,8 @@ interface DataCacheState {
   crateMetaLoaded: boolean;
   loadCrateMeta: () => Promise<void>;
   saveCrateDefs: (next: CrateDefinition[]) => Promise<void>;
+  /** The latest crate definitions, for callbacks that outlive a render (e.g. an Undo). */
+  getCrateDefs: () => CrateDefinition[];
 
   // Pick stats keyed by item id, plus the raw rows the ranking takes.
   pickStats: Map<number, { pickCount: number; lastPickedTs: number | null }>;
@@ -60,6 +62,9 @@ function sortByPosition(crates: CrateDefinition[] | undefined): CrateDefinition[
 
 export function DataCacheProvider({ children }: { children: React.ReactNode }) {
   const [crateDefs, setCrateDefs] = useState<CrateDefinition[]>([]);
+  const crateDefsRef = useRef<CrateDefinition[]>([]);
+  crateDefsRef.current = crateDefs;
+  const getCrateDefs = useCallback(() => crateDefsRef.current, []);
   const [crateMetaLoaded, setCrateMetaLoaded] = useState(false);
   const [pickInfos, setPickInfos] = useState<PickStat[]>([]);
 
@@ -172,6 +177,7 @@ export function DataCacheProvider({ children }: { children: React.ReactNode }) {
         crateMetaLoaded,
         loadCrateMeta,
         saveCrateDefs,
+        getCrateDefs,
         pickStats,
         pickInfos,
         getRankOrder,

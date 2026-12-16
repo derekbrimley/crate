@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { DetailPanel } from "./library/DetailPanel";
 import { useDataCache } from "../contexts/DataCache";
-import type { Item } from "../types";
+import type { CrateDefinition, Item } from "../types";
 
 interface ItemSheetProps {
   item: Item;
@@ -14,6 +14,8 @@ interface ItemSheetProps {
   onPromote?: (item: Item) => void;
   /** Hide the play stats, for items that aren't library rows. */
   hideStats?: boolean;
+  /** The crate this was opened from, so a favorite can be left out of it. */
+  crate?: CrateDefinition;
 }
 
 /**
@@ -21,7 +23,7 @@ interface ItemSheetProps {
  * default removing or promoting the item updates the cached library lists, so
  * whatever page is underneath re-renders without it.
  */
-export function ItemSheet({ item, playSource, onClose, onRemove, onPromote, hideStats }: ItemSheetProps) {
+export function ItemSheet({ item, playSource, onClose, onRemove, onPromote, hideStats, crate }: ItemSheetProps) {
   const { pickStats, setFavorites, setRecommendations } = useDataCache();
   const [current, setCurrent] = useState(item);
 
@@ -68,7 +70,7 @@ export function ItemSheet({ item, playSource, onClose, onRemove, onPromote, hide
     <>
       <div className="fixed inset-0 z-[60]" style={{ background: "rgba(0,0,0,0.65)" }} onClick={onClose} />
       <div
-        className="fixed inset-x-0 bottom-0 z-[61] max-w-xl lg:max-w-4xl mx-auto overflow-y-auto scrollbar-hide"
+        className="fixed inset-x-0 bottom-0 z-[61] max-w-xl md:max-w-3xl lg:max-w-4xl mx-auto overflow-y-auto scrollbar-hide"
         style={{ maxHeight: "85vh", paddingBottom: "var(--safe-b)" }}
       >
         <DetailPanel
@@ -81,6 +83,9 @@ export function ItemSheet({ item, playSource, onClose, onRemove, onPromote, hide
           onPromote={current.list_type === "recommendation" ? handlePromote : undefined}
           onAdd={handleAdd}
           playSource={playSource}
+          crate={crate}
+          // Close on Play so the player bar, which shows what's starting, is in view.
+          onPlay={onClose}
         />
       </div>
     </>

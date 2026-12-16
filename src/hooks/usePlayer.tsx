@@ -27,6 +27,23 @@ interface CurrentTrack {
   album: PlayingAlbum | null;
 }
 
+/** What a just-pressed Play is starting, shown in the player bar until Spotify reports it. */
+export interface StartingPlay {
+  uri: string;
+  title: string;
+  artist: string;
+  image_url: string | null;
+  /** Where it's going, when an active device was found; null while Spotify opens on this device. */
+  deviceName: string | null;
+}
+
+/** Shown in the bar while a play starts, so pressing Play always visibly does something. */
+export interface PlayInfo {
+  title: string;
+  artist: string;
+  image_url: string | null;
+}
+
 interface PlayerContextValue {
   deviceId: string | null;
   deviceName: string | null;
@@ -39,8 +56,15 @@ interface PlayerContextValue {
   /** Why the last play didn't start, shown until the next play or until it starts anyway. */
   playError: string | null;
   dismissPlayError(): void;
-  /** `source` is where the play started; the server records it as the pick's mode. */
-  playAlbum(uri: string, offset?: number, source?: string): Promise<void>;
+  /** A play Crate just asked for that Spotify hasn't reported yet. */
+  starting: StartingPlay | null;
+  /** True when the player bar is on screen (something playing or starting). */
+  barVisible: boolean;
+  /**
+   * `source` is where the play started; the server records it as the pick's
+   * mode. `info` is shown in the bar until Spotify reports the play.
+   */
+  playAlbum(uri: string, offset?: number, source?: string, info?: PlayInfo): Promise<void>;
   togglePlay(): Promise<void>;
   next(): Promise<void>;
   previous(): Promise<void>;
@@ -62,6 +86,8 @@ const PlayerContext = createContext<PlayerContextValue>({
   volume: 1,
   playError: null,
   dismissPlayError: () => {},
+  starting: null,
+  barVisible: false,
   playAlbum: noop,
   togglePlay: noop,
   next: noop,
@@ -82,6 +108,8 @@ function playErrorMessage(err: unknown): string {
   return "Couldn't start playback. If you play it in Spotify, it will still count.";
 }
 const POLL_IDLE_MS = 20000;
+/** How long the bar says "Starting…" before giving up on Spotify reporting the play. */
+const STARTING_TIMEOUT_MS = 15000;
 
 /** Browser-tab players cap at 256kbps, so they're never a playback target. */
 function isWebPlayer(device: { name: string }): boolean {
@@ -98,6 +126,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(1);
   const [playError, setPlayError] = useState<string | null>(null);
+  const [starting, setStarting] = useState<StartingPlay | null>(null);
+  const startingRef = useRef<StartingPlay | null>(null);
+  const startingTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  const updateStarting = useCallback((next: StartingPlay | null) => {
+    startingRef.current = next;
+    setStarting(next);
+    clearTimeout(startingTimerRef.current);
+    if (next) {
+      startingTimerRef.current = setTimeout(() => {
+        startingRef.current = null;
+        setStarting(null);
+      }, STARTING_TIMEOUT_MS);
+    }
+  }, []);
 
   // The last album Crate asked Spotify to play, and from where, so a play the
   // server didn't record (its request was lost) is still credited to that crate.
@@ -135,6 +178,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       positionBaseRef.current = { position: state.playing.position, at: performance.now() };
 
       const ctx = state.playing.context_uri;
+      // Spotify now reports what Play asked for, so the bar shows the real track.
+      if (startingRef.current && ctx === startingRef.current.uri) {
+        startingRef.current = null;
+        clearTimeout(startingTimerRef.current);
+        setStarting(null);
+      }
       if (!state.playing.paused && ctx && /^spotify:(album|playlist):/.test(ctx) && ctx !== reportedContextRef.current && !playInFlightRef.current) {
         reportedContextRef.current = ctx;
         const attempt = lastAttemptRef.current;
@@ -212,21 +261,27 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
    * is itself the deep link) and have the server start the album as soon as that
    * app registers as a device.
    */
-  const playAlbum = useCallback(async (uri: string, offset?: number, source?: string) => {
+  const playAlbum = useCallback(async (uri: string, offset?: number, source?: string, info?: PlayInfo) => {
     lastAttemptRef.current = { uri, source, at: Date.now() };
     setPlayError(null);
-    let active: string | undefined;
+    const show = (deviceName: string | null) => {
+      if (info) updateStarting({ uri, title: info.title, artist: info.artist, image_url: info.image_url, deviceName });
+    };
+    show(null);
+    let active: { id: string; name: string } | undefined;
     try {
       const { devices } = await getSpotifyDevices();
-      active = devices.find((d) => d.is_active && !isWebPlayer(d))?.id;
+      active = devices.find((d) => d.is_active && !isWebPlayer(d));
     } catch (err) {
       console.warn("Spotify device list failed", err);
     }
 
     if (active) {
+      show(active.name);
       try {
-        await playOnSpotify(uri, active, offset, { source });
+        await playOnSpotify(uri, active.id, offset, { source });
       } catch (err) {
+        updateStarting(null);
         setPlayError(playErrorMessage(err));
         throw err;
       }
@@ -244,13 +299,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const started = playOnSpotify(uri, undefined, offset, { waitForDevice: true, source, accessToken })
       .catch((err) => {
         console.warn("Spotify play failed", err);
+        updateStarting(null);
         setPlayError(playErrorMessage(err));
       })
       .finally(() => { playInFlightRef.current = false; });
     window.location.href = uri;
     await started;
     void pollState();
-  }, [pollState]);
+  }, [pollState, updateStarting]);
 
   // Transport commands carry no device id: they act on whatever is currently
   // active, which is by definition the thing the user is listening to.
@@ -325,6 +381,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         deviceId, deviceName, supportsVolume,
         currentTrack, paused, position, duration, volume,
         playError, dismissPlayError,
+        starting, barVisible: !!currentTrack || !!starting,
         playAlbum, togglePlay, next, previous, seek, setVolume, moveTo,
       }}
     >

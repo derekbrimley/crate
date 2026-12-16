@@ -32,7 +32,7 @@ The library also holds Spotify **playlists**, not only albums.
 - Pending friend recommendations appear in a "From friends" row at the top, with accept / dismiss.
 
 ### Navigation
-- Bottom nav: **Home · Library**. History lives in the profile menu.
+- Bottom nav: **Home · Library**. History lives in the profile menu. (Superseded Dec 2026: Home became the crates grid and the nav is Crates · Discover · Search · Library.)
 - Home offers the three options. Search (`/search`) is one tap away from every page header and replaces the Add page; the Add page's bulk Spotify imports live on at `/import` (profile menu → Import from Spotify).
 
 ## Steps

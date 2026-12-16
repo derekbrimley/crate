@@ -3,14 +3,19 @@ import { HeaderAction } from "./PageHeader";
 import { CRATE_SORTS, type CrateSort } from "../../lib/ranking";
 
 /**
- * Header button that opens a list of sorts. Picking "Shuffle" again while it's
- * already the sort makes a fresh shuffle.
+ * Opens a list of sorts. Picking "Shuffle" again while it's already the sort
+ * makes a fresh shuffle. The "heading" variant is the section heading over a
+ * crate's records ("UP NEXT · LONGEST UNPLAYED ▾"), so the current sort is
+ * shown where it's changed; the menu opens under it.
  */
-export function SortMenu({ value, onChange, onReshuffle, disabled }: {
+export function SortMenu({ value, onChange, onReshuffle, disabled, variant = "icon", prefix = "UP NEXT" }: {
   value: CrateSort;
   onChange: (sort: CrateSort) => void;
   onReshuffle: () => void;
   disabled?: boolean;
+  variant?: "icon" | "heading";
+  /** Heading variant: the words before the sort's name. */
+  prefix?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -23,23 +28,43 @@ export function SortMenu({ value, onChange, onReshuffle, disabled }: {
     }
   };
 
+  const heading = variant === "heading";
   return (
-    <div>
-      <HeaderAction onClick={() => setOpen((v) => !v)} title="Sort" disabled={disabled}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h13M3 12h9M3 18h5M18 9V20m0 0l-3-3m3 3l3-3" />
-        </svg>
-      </HeaderAction>
+    <div className={heading ? "relative min-w-0" : undefined}>
+      {heading ? (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={`Sort: ${sortLabel(value)}. Change sort`}
+          className="flex items-center gap-1.5 font-display cursor-pointer text-left min-w-0 disabled:opacity-40"
+          style={{ minHeight: 44, fontSize: 13, color: open ? "rgb(var(--c-accent))" : "rgb(var(--c-text))", letterSpacing: "0.18em", background: "transparent", border: "none", padding: 0 }}
+        >
+          {/* Phones show just the sort's name, so it never runs into Edit. */}
+          <span className="truncate"><span className="hidden sm:inline">{prefix} · </span><span style={{ color: "rgb(var(--c-accent))" }}>{sortLabel(value).toUpperCase()}</span></span>
+          <span aria-hidden style={{ color: "rgb(var(--c-accent))" }}>▾</span>
+        </button>
+      ) : (
+        <HeaderAction onClick={() => setOpen((v) => !v)} title="Sort" disabled={disabled}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h13M3 12h9M3 18h5M18 9V20m0 0l-3-3m3 3l3-3" />
+          </svg>
+        </HeaderAction>
+      )}
       {open && (
         <>
           <div onClick={() => setOpen(false)} className="fixed inset-0 z-[29]" />
           <div
             role="menu"
-            // Pinned under the header's right edge so it never runs off a narrow screen.
-            className="fixed z-30 animate-panel-open"
+            // Icon: pinned under the header's right edge so it never runs off a
+            // narrow screen. Heading: dropped down from the heading itself.
+            className={heading ? "absolute z-30 animate-panel-open" : "fixed z-30 animate-panel-open"}
             style={{
-              top: "calc(var(--safe-t) + var(--header-h) + 4px)",
-              right: 12,
+              ...(heading
+                ? { top: "100%", left: 0 }
+                : { top: "calc(var(--safe-t) + var(--header-h) + 4px)", right: 12 }),
               width: 220,
               background: "rgb(var(--c-elevated))",
               border: "1px solid rgb(var(--c-border))",

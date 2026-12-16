@@ -6,7 +6,7 @@ import { VinylDisc } from "../components/VinylDisc";
 import { GridHeading } from "../components/CoverGrid";
 import { ItemSheet } from "../components/ItemSheet";
 import { useLibraryData } from "../hooks/useLibraryData";
-import { usePlayer } from "../hooks/usePlayer";
+import { usePlayer, type PlayInfo } from "../hooks/usePlayer";
 import { matchLibrary } from "../lib/librarySearch";
 import { matchPlaylists } from "../lib/playlistSearch";
 import { isPlaylist, spotifyUriOf } from "../lib/media";
@@ -100,7 +100,7 @@ export function Search({ onLogout }: SearchProps) {
 
   return (
     <Layout>
-      <PageHeader title="Search" backTo="back" onLogout={onLogout} hideSearch />
+      <PageHeader title="Search" onLogout={onLogout} />
 
       <div style={{ padding: "14px 12px 100px" }}>
         <SearchInput value={input} onChange={onInput} />
@@ -150,11 +150,11 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Albums, artists, playlists…"
-        className="w-full font-mono text-crate-text placeholder-crate-muted/50 outline-none"
+        className="w-full font-mono text-crate-text placeholder-crate-muted outline-none"
         // 16px keeps iOS from zooming in on focus.
         style={{ fontSize: 16, background: "rgb(var(--c-elevated))", border: "1px solid rgb(var(--c-border))", borderBottom: "2px solid rgb(var(--c-accent))", padding: "12px 44px 12px 14px", borderRadius: 6 }}
       />
-      <svg className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-crate-muted/60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <svg className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-crate-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
     </div>
@@ -323,11 +323,11 @@ function Cover({ url }: { url: string | null }) {
   );
 }
 
-function PlayButton({ uri }: { uri: string | null }) {
+function PlayButton({ uri, info }: { uri: string | null; info: PlayInfo }) {
   const player = usePlayer();
   return (
     <button
-      onClick={(e) => { e.stopPropagation(); if (uri) void player.playAlbum(uri, undefined, "search"); }}
+      onClick={(e) => { e.stopPropagation(); if (uri) void player.playAlbum(uri, undefined, "search", info).catch(() => {}); }}
       title="Play on Spotify"
       className="shrink-0 flex items-center justify-center cursor-pointer"
       style={{ width: 40, height: 40, borderRadius: 6, border: "1px solid rgb(var(--c-spotify) / calc(0.4 * var(--tint)))", color: "rgb(var(--c-spotify))", background: "rgb(var(--c-spotify) / calc(0.08 * var(--tint)))" }}
@@ -340,7 +340,7 @@ function PlayButton({ uri }: { uri: string | null }) {
 function ListLabel({ listType }: { listType: ListType }) {
   return (
     <span className="shrink-0 font-mono" style={{ fontSize: 13, color: listType === "favorite" ? "rgb(var(--c-accent))" : "rgb(var(--c-rec))", letterSpacing: "0.08em" }}>
-      {listType === "favorite" ? "FAVORITE" : "RECOMMENDATION"}
+      {listType === "favorite" ? "FAVORITE" : <><span className="sm:hidden" aria-hidden>REC</span><span className="hidden sm:inline">RECOMMENDATION</span><span className="sr-only sm:hidden">Recommendation</span></>}
     </span>
   );
 }
@@ -363,7 +363,7 @@ function RowShell({ onOpen, children }: { onOpen: () => void; children: React.Re
 function RowText({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <span className="flex-1 min-w-0">
-      <span className="block font-mono truncate" style={{ fontSize: 14, color: "rgb(var(--c-text))" }}>{title}</span>
+      <span className="block font-mono line-clamp-2" style={{ fontSize: 14, color: "rgb(var(--c-text))", lineHeight: 1.35 }}>{title}</span>
       <span className="block font-mono truncate mt-0.5" style={{ fontSize: 13, color: "rgb(var(--c-muted))" }}>{subtitle}</span>
     </span>
   );
@@ -375,7 +375,7 @@ function LibraryRow({ item, onOpen }: { item: Item; onOpen: () => void }) {
       <Cover url={item.image_url} />
       <RowText title={item.title} subtitle={`${isPlaylist(item) ? "Playlist · " : ""}${item.creator}`} />
       <ListLabel listType={item.list_type} />
-      <PlayButton uri={spotifyUriOf(item)} />
+      <PlayButton uri={spotifyUriOf(item)} info={{ title: item.title, artist: item.creator, image_url: item.image_url }} />
     </RowShell>
   );
 }
@@ -408,12 +408,13 @@ function ResultRow({ row, owned, onOpen, onAdd }: {
       <Cover url={row.image_url} />
       <RowText title={row.title} subtitle={failed ? "Couldn't add. Try again." : subtitle} />
       {filed ? <ListLabel listType={filed} /> : (
-        <span className="shrink-0 flex flex-col gap-2">
+        // Phones add from the album's details instead, so the title gets the room.
+        <span className="shrink-0 hidden sm:flex flex-col gap-2">
           <AddButton label="+ FAVORITE" title="Add to favorites" color="--c-accent" busy={adding === "favorite"} disabled={adding !== null} onClick={(e) => add(e, "favorite")} />
           <AddButton label="+ RECOMMENDATION" title="Add to recommendations" color="--c-rec" busy={adding === "recommendation"} disabled={adding !== null} onClick={(e) => add(e, "recommendation")} />
         </span>
       )}
-      <PlayButton uri={row.spotify_uri || null} />
+      <PlayButton uri={row.spotify_uri || null} info={{ title: row.title, artist: row.artist, image_url: row.image_url }} />
     </RowShell>
   );
 }

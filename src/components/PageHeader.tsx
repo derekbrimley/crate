@@ -16,12 +16,14 @@ interface PageHeaderProps {
   backTo?: string;
   /** Extra buttons, shown left of the profile button. */
   actions?: React.ReactNode;
-  /** Hides the search button (on the Search page itself). */
-  hideSearch?: boolean;
 }
 
-/** Sticky page header: optional back arrow, title, actions, profile menu. */
-export function PageHeader({ title, onLogout, backTo, actions, hideSearch }: PageHeaderProps) {
+/**
+ * Sticky page header: optional back arrow, title, actions, profile menu.
+ * Search is a bottom-nav tab, so headers carry no search button. A long title
+ * wraps to a second line rather than being cut off.
+ */
+export function PageHeader({ title, onLogout, backTo, actions }: PageHeaderProps) {
   const navigate = useNavigate();
   const [showProfile, setShowProfile] = useState(false);
   const isTop = !backTo;
@@ -37,7 +39,7 @@ export function PageHeader({ title, onLogout, backTo, actions, hideSearch }: Pag
       }}
     >
       {/* 44px buttons + 8px padding each side + 1px border = --header-h. */}
-      <div className="max-w-xl lg:max-w-4xl mx-auto flex items-center gap-2" style={{ padding: "8px 12px" }}>
+      <div className="max-w-xl md:max-w-3xl lg:max-w-6xl mx-auto flex items-center gap-2" style={{ padding: "8px 12px" }}>
         {backTo && (
           <button
             onClick={() => {
@@ -57,18 +59,17 @@ export function PageHeader({ title, onLogout, backTo, actions, hideSearch }: Pag
           </button>
         )}
         <h1
-          className="font-display flex-1 leading-none truncate"
+          className="font-display flex-1 line-clamp-2"
           style={
             isTop
-              ? { fontSize: 22, color: "rgb(var(--c-neon))", letterSpacing: "0.4em", textShadow: "0 0 6px rgb(var(--c-neon)), 0 0 18px #0fa" }
-              : { fontSize: 20, color: "rgb(var(--c-text))", letterSpacing: "0.18em" }
+              ? { fontSize: 22, lineHeight: 1.1, color: "rgb(var(--c-neon))", letterSpacing: "0.4em", textShadow: "0 0 6px rgb(var(--c-neon)), 0 0 18px #0fa" }
+              : { fontSize: 20, lineHeight: 1.1, color: "rgb(var(--c-text))", letterSpacing: "0.18em" }
           }
         >
           {title.toUpperCase()}
         </h1>
         <div className="flex items-center gap-2 shrink-0">
           {actions}
-          {!hideSearch && <SearchButton />}
           <ProfileButton open={showProfile} onClick={() => setShowProfile((v) => !v)} />
         </div>
       </div>
@@ -125,17 +126,5 @@ export function HeaderAction({ onClick, title, children, disabled }: {
     >
       {children}
     </button>
-  );
-}
-
-/** Opens the Search page; shown in every page header so search is one tap away. */
-export function SearchButton() {
-  const navigate = useNavigate();
-  return (
-    <HeaderAction onClick={() => navigate("/search")} title="Search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-      </svg>
-    </HeaderAction>
   );
 }

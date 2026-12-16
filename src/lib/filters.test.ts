@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyFilters, getItemYear, getItemGenres, getItemSavedTs, isMissingMetadata, FIELD_DEFS } from "./filters";
+import { applyFilters, getItemYear, getItemGenres, getItemSavedTs, isMissingMetadata, FIELD_DEFS, describeFilters, describeDays, type FilterRule } from "./filters";
 import type { Item } from "../types";
 
 function item(over: Partial<Item>): Item {
@@ -204,5 +204,43 @@ describe("isMissingMetadata", () => {
     expect(isMissingMetadata(item({ metadata: { ...full, saved_at: undefined } }))).toBe(true);
     expect(isMissingMetadata(item({ metadata: null }))).toBe(true);
     expect(isMissingMetadata(item({ media_type: "playlist" }))).toBe(false);
+  });
+});
+
+describe("describeFilters", () => {
+  const rule = (field: FilterRule["field"], operator: string, value = "", value2?: string): FilterRule =>
+    ({ id: field + operator, field, operator, value, value2 });
+
+  it("describes Forgotten Favorites in plain words", () => {
+    expect(describeFilters({
+      rules: [rule("saved", "more_than_days_ago", "365"), rule("last_played", "more_than_days_ago", "180")],
+      matchMode: "AND",
+    }, false)).toBe("Favorites saved more than a year ago and not played in the last 6 months.");
+  });
+
+  it("lists genres with or, and says when recommendations are in", () => {
+    expect(describeFilters({ rules: [rule("genre", "is_any_of", "jazz|soul|funk")], matchMode: "AND" }, true))
+      .toBe("Favorites and recommendations tagged jazz, soul or funk.");
+  });
+
+  it("joins OR rules with or", () => {
+    expect(describeFilters({ rules: [rule("year", "before", "1980"), rule("last_played", "never")], matchMode: "OR" }, false))
+      .toBe("Favorites released before 1980 or never played.");
+  });
+
+  it("says everything for the Everything rule", () => {
+    expect(describeFilters({ rules: [rule("all", "is")], matchMode: "AND" }, false)).toBe("Every favorite in your library.");
+  });
+
+  it("is null when there are no complete rules (hand-picked only)", () => {
+    expect(describeFilters({ rules: [], matchMode: "AND" }, false)).toBeNull();
+    expect(describeFilters({ rules: [rule("year", "is", "")], matchMode: "AND" }, false)).toBeNull();
+  });
+
+  it("formats day counts", () => {
+    expect(describeDays("30")).toBe("a month");
+    expect(describeDays("14")).toBe("2 weeks");
+    expect(describeDays("730")).toBe("2 years");
+    expect(describeDays("10")).toBe("10 days");
   });
 });

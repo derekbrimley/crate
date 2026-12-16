@@ -2,11 +2,11 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { DataCacheProvider } from "./contexts/DataCache";
+import { ToastProvider } from "./contexts/Toast";
 import { PlayerProvider } from "./hooks/usePlayer";
 import { PlayerBar } from "./components/PlayerBar";
 import { Login } from "./pages/Login";
 import { ResetPassword } from "./pages/ResetPassword";
-import { Home } from "./pages/Home";
 import { CratesIndex } from "./pages/CratesIndex";
 import { CratePage } from "./pages/CratePage";
 import { Discover } from "./pages/Discover";
@@ -36,10 +36,12 @@ function AppInner() {
 
   return (
     <PlayerProvider>
+      <ToastProvider>
       <DataCacheProvider>
         <Routes>
-          <Route path="/" element={<Home onLogout={logout} />} />
-          <Route path="/crates" element={<CratesIndex onLogout={logout} />} />
+          {/* Home is the crates grid; /crates is kept for old links and installs. */}
+          <Route path="/" element={<CratesIndex onLogout={logout} />} />
+          <Route path="/crates" element={<Navigate to="/" replace />} />
           <Route path="/crates/:id" element={<CratePage onLogout={logout} />} />
           <Route path="/discover" element={<Discover onLogout={logout} />} />
           <Route path="/library" element={<Lists onLogout={logout} />} />
@@ -48,12 +50,13 @@ function AppInner() {
           {/* The old Add page: its search moved to /search, its imports to /import. */}
           <Route path="/add" element={<Navigate to="/search" replace />} />
           <Route path="/history" element={<History onLogout={logout} />} />
-          <Route path="/callback" element={<Home onLogout={logout} />} />
+          <Route path="/callback" element={<CratesIndex onLogout={logout} />} />
         </Routes>
         {/* Inside the cache provider: the player bar's album details pane edits
             the library, and the cached lists have to follow. */}
         <PlayerBar />
       </DataCacheProvider>
+      </ToastProvider>
     </PlayerProvider>
   );
 }

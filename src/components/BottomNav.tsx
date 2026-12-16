@@ -1,34 +1,37 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
+const icon = (children: React.ReactNode) => (
+  <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>{children}</svg>
+);
+
 const NAV_ITEMS = [
   {
     to: "/",
-    label: "HOME",
-    icon: (
-      <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round"
-          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-        />
-      </svg>
-    ),
+    label: "CRATES",
+    icon: icon(<path strokeLinecap="round" strokeLinejoin="round" d="M3 7h18l-1.5 12.5a1 1 0 01-1 .5H5.5a1 1 0 01-1-.5L3 7zM3 7l2-3h14l2 3M9 11v5M15 11v5" />),
+  },
+  {
+    to: "/discover",
+    label: "DISCOVER",
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path strokeLinecap="round" strokeLinejoin="round" d="M15.5 8.5l-2 5-5 2 2-5 5-2z" /></>),
+  },
+  {
+    to: "/search",
+    label: "SEARCH",
+    icon: icon(<path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />),
   },
   {
     to: "/library",
     label: "LIBRARY",
-    icon: (
-      <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round"
-          d="M3 6h2v14H3V6zm4 0h2v14H7V6zm4 0h2v14h-2V6zm4-2h2v16h-2V4zm4 1h2v14h-2V5z"
-        />
-      </svg>
-    ),
+    icon: icon(<path strokeLinecap="round" strokeLinejoin="round" d="M3 6h2v14H3V6zm4 0h2v14H7V6zm4 0h2v14h-2V6zm4-2h2v16h-2V4zm4 1h2v14h-2V5z" />),
   },
 ];
 
-// Home stays lit on the pages it leads to (crates, discover, search).
+// Crates stays lit on a crate's own page; the profile-menu pages (History,
+// Import) light nothing.
 function isNavActive(to: string, pathname: string): boolean {
-  if (to === "/") return !pathname.startsWith("/library");
+  if (to === "/") return pathname === "/" || pathname.startsWith("/crates");
   return pathname.startsWith(to);
 }
 
@@ -44,7 +47,7 @@ export function BottomNav() {
         paddingBottom: "var(--safe-b)",
       }}
     >
-      <div className="flex max-w-xl lg:max-w-4xl mx-auto" style={{ height: "var(--nav-h)" }}>
+      <div className="flex max-w-xl md:max-w-3xl lg:max-w-6xl mx-auto" style={{ height: "var(--nav-h)" }}>
         {NAV_ITEMS.map(({ to, label, icon }) => (
           <NavLink key={to} to={to} className="flex-1 flex">
             {() => {
@@ -63,10 +66,10 @@ export function BottomNav() {
                     {icon}
                   </span>
                   <span
-                    className={`font-display text-[15px] leading-none transition-all duration-200 ${isActive ? "nav-active-label" : ""}`}
+                    className={`font-display text-[13px] sm:text-[15px] leading-none transition-all duration-200 ${isActive ? "nav-active-label" : ""}`}
                     style={{
                       color: isActive ? "rgb(var(--c-accent))" : "rgb(var(--c-muted))",
-                      letterSpacing: "0.18em",
+                      letterSpacing: "0.14em",
                       textShadow: isActive ? "0 0 8px rgb(var(--c-accent) / calc(0.6 * var(--tint)))" : "none",
                     }}
                   >

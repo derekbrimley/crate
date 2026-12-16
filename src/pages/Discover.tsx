@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Layout } from "../components/Layout";
 import { PageHeader } from "../components/PageHeader";
-import { SortMenu, sortLabel } from "../components/SortMenu";
+import { SortMenu } from "../components/SortMenu";
+import { useToast } from "../contexts/Toast";
 import { VinylDisc } from "../components/VinylDisc";
 import { CoverGrid, GridHeading } from "../components/CoverGrid";
 import { SwitchTrack } from "../components/SwitchTrack";
@@ -50,6 +51,7 @@ export function Discover({ onLogout }: DiscoverProps) {
   } = useLibraryData();
   const [selected, setSelected] = useState<{ item: Item; fromFriend: boolean } | null>(null);
   const [friendRecs, setFriendRecs] = useState<Item[]>([]);
+  const toast = useToast();
 
   const loadFriendRecs = useCallback(() => {
     getPendingRecommendations(20)
@@ -78,6 +80,7 @@ export function Discover({ onLogout }: DiscoverProps) {
       loadLists();
     } catch (err) {
       console.error("Failed to accept recommendation:", err);
+      toast.error(`Couldn't add ${item.title}.`, () => void handleAccept(item));
     }
   };
 
@@ -87,6 +90,7 @@ export function Discover({ onLogout }: DiscoverProps) {
       setFriendRecs((prev) => prev.filter((i) => i.id !== item.id));
     } catch (err) {
       console.error("Failed to dismiss recommendation:", err);
+      toast.error(`Couldn't dismiss ${item.title}.`, () => void handleDismiss(item));
     }
   };
 
@@ -100,11 +104,7 @@ export function Discover({ onLogout }: DiscoverProps) {
     <Layout>
       <PageHeader
         title="Discover"
-        backTo="/"
         onLogout={onLogout}
-        actions={
-          <SortMenu value={discoverSort} onChange={handleSort} onReshuffle={reshuffle} disabled={!ready} />
-        }
       />
 
       <div style={{ paddingBottom: 100 }}>
@@ -147,7 +147,13 @@ export function Discover({ onLogout }: DiscoverProps) {
           <>
             {ranked.length > 0 && (
               <>
-                <GridHeading label={`UP NEXT · ${sortLabel(discoverSort).toUpperCase()}`} count={ranked.length} />
+                <div className="flex items-center gap-2" style={{ padding: "0 12px", margin: "10px 0 8px" }}>
+                  <div className="min-w-0 shrink">
+                    <SortMenu variant="heading" value={discoverSort} onChange={handleSort} onReshuffle={reshuffle} disabled={!ready} />
+                  </div>
+                  <div className="flex-1 h-px" style={{ background: "rgb(var(--c-border))", minWidth: 12 }} />
+                  <span className="font-mono shrink-0" style={{ fontSize: 13, color: "rgb(var(--c-muted))" }}>{ranked.length}</span>
+                </div>
                 <CoverGrid items={ranked} onSelect={(item) => setSelected({ item, fromFriend: false })} />
               </>
             )}
