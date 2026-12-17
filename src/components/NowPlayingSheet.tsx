@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DetailPanel } from "./library/DetailPanel";
 import { lookupAlbum } from "../services/api";
 import { useDataCache } from "../contexts/DataCache";
@@ -90,17 +91,15 @@ export function NowPlayingSheet({ album, onClose }: NowPlayingSheetProps) {
 
   const stats = item ? pickStats.get(item.id) : undefined;
 
-  return (
+  // A bottom sheet over everything, player bar included, like the details
+  // sheet the pages open. It's portaled to <body> because it is rendered from
+  // the player bar, whose fixed, z-50 box would otherwise hold it.
+  return createPortal(
     <>
-      {/* Backdrop — the player bar sits above it and stays usable. */}
+      <div className="fixed inset-0 z-[60]" style={{ background: "rgba(0,0,0,0.65)" }} onClick={onClose} />
       <div
-        className="fixed inset-0 z-40"
-        style={{ background: "rgba(0,0,0,0.65)" }}
-        onClick={onClose}
-      />
-      <div
-        className="relative z-40 max-w-xl md:max-w-3xl lg:max-w-4xl mx-auto w-full overflow-y-auto scrollbar-hide"
-        style={{ maxHeight: "calc(100dvh - var(--nav-h) - var(--safe-b) - var(--player-h) - var(--safe-t) - 48px)" }}
+        className="fixed inset-x-0 bottom-0 z-[61] max-w-xl md:max-w-3xl lg:max-w-4xl mx-auto overflow-y-auto scrollbar-hide"
+        style={{ maxHeight: "85vh", paddingBottom: "var(--safe-b)" }}
       >
         {item ? (
           <DetailPanel
@@ -116,6 +115,8 @@ export function NowPlayingSheet({ album, onClose }: NowPlayingSheetProps) {
             playSource="now_playing"
             onPromote={handlePromote}
             onAdd={handleAdd}
+            // Close on Play so the player bar, which shows what's starting, is in view.
+            onPlay={onClose}
           />
         ) : (
           <div
@@ -129,6 +130,7 @@ export function NowPlayingSheet({ album, onClose }: NowPlayingSheetProps) {
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body
   );
 }
