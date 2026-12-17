@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDataCache } from "../contexts/DataCache";
 import { crateMembership, toggleMembership, makeEmptyCrate, type Membership } from "../../lib/crates";
 import type { Item } from "../types";
@@ -66,7 +67,11 @@ export function CrateMembershipSheet({ item, onClose }: CrateMembershipSheetProp
     }
   };
 
-  return (
+  // Portaled to <body>: it opens from inside the details pane, whose open
+  // animation leaves a transform behind, and a transformed ancestor makes
+  // "fixed" mean "fixed to that ancestor", so the sheet was laid out inside
+  // the pane's scroll box, out of sight.
+  return createPortal(
     <>
       <div className="fixed inset-0 z-[80]" style={{ background: "rgba(0,0,0,0.6)" }} onClick={onClose} />
       <div
@@ -154,6 +159,7 @@ export function CrateMembershipSheet({ item, onClose }: CrateMembershipSheetProp
           {error && <p className="font-mono mt-3" style={{ fontSize: 13, color: "rgb(var(--c-danger))" }}>{error}</p>}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }

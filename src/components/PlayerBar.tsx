@@ -100,8 +100,8 @@ export function PlayerBar() {
 
   return (
     <div className="fixed left-0 right-0 z-50" style={{ bottom: "calc(var(--nav-h) + var(--safe-b))" }}>
-      {/* Details for the playing album, stacked directly above the bar so the
-          transport controls stay visible and usable while it's open. */}
+      {/* Details for the playing album: a sheet over the whole screen
+          (portaled), closed by ✕, the backdrop, Esc, or pressing Play. */}
       {detailsOpen && album && (
         <NowPlayingSheet album={album} onClose={() => setDetailsOpen(false)} />
       )}

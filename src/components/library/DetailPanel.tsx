@@ -528,73 +528,75 @@ export function DetailPanel({ item, pickCount, lastPickedTs, onClose, onRemove, 
                 {isFriendRec ? "DISMISS" : "REMOVE"}
               </button>
             )}
-            {/* A favorite: in a crate, leave it out of that crate; deleting it
-                from the library entirely sits behind the ⋯ menu. */}
-            {!promoted && !readOnly && !isFriendRec && item.list_type === "favorite" && (
-              <>
-                {inThisCrate && liveCrate && (
-                  <button
-                    onClick={() => void handleLeaveOut()}
-                    disabled={leaving}
-                    className="flex-1 font-mono cursor-pointer min-h-[48px] disabled:opacity-60"
-                    style={{ fontSize: 13, padding: "10px 14px", border: "1px solid rgb(var(--c-border))", color: "rgb(var(--c-text))", background: "transparent", letterSpacing: "0.08em" }}
-                  >
-                    {leaving ? "…" : "LEAVE OUT OF CRATE"}
-                  </button>
-                )}
-                <div className="relative">
-                  <button
-                    onClick={() => setMoreOpen((v) => !v)}
-                    aria-label="More actions"
-                    aria-haspopup="menu"
-                    aria-expanded={moreOpen}
-                    className="font-mono cursor-pointer flex items-center justify-center"
-                    style={{ width: 48, height: 48, fontSize: 20, border: "1px solid rgb(var(--c-border))", color: "rgb(var(--c-muted))", background: "transparent" }}
-                  >
-                    ⋯
-                  </button>
-                  {moreOpen && (
-                    <>
-                      <div className="fixed inset-0 z-[1]" onClick={() => setMoreOpen(false)} />
-                      <div
-                        role="menu"
-                        className="absolute right-0 z-[2] animate-panel-open"
-                        style={{ top: "calc(100% + 4px)", width: 230, background: "rgb(var(--c-modal))", border: "1px solid rgb(var(--c-border))", boxShadow: "0 8px 32px rgba(0,0,0,0.85)" }}
-                      >
-                        <button
-                          role="menuitem"
-                          onClick={handleRemoveClick}
-                          className="w-full text-left font-mono cursor-pointer"
-                          style={{ minHeight: 48, padding: "0 14px", fontSize: 13, letterSpacing: "0.08em", color: "rgb(var(--c-danger))", background: "transparent", border: "none" }}
-                        >
-                          Remove from library
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </>
+            {/* A favorite in a crate can be left out of that crate; deleting it
+                from the library entirely sits behind the ⋯ by Add to crate. */}
+            {!promoted && !readOnly && !isFriendRec && item.list_type === "favorite" && inThisCrate && liveCrate && (
+              <button
+                onClick={() => void handleLeaveOut()}
+                disabled={leaving}
+                className="flex-1 font-mono cursor-pointer min-h-[48px] disabled:opacity-60"
+                style={{ fontSize: 13, padding: "10px 14px", border: "1px solid rgb(var(--c-border))", color: "rgb(var(--c-text))", background: "transparent", letterSpacing: "0.08em" }}
+              >
+                {leaving ? "…" : "LEAVE OUT OF CRATE"}
+              </button>
             )}
           </>
         )}
       </div>
-      {/* Crates — check this record into or out of any crate. */}
+      {/* Crates — check this record into or out of any crate. A favorite's ⋯
+          (remove from library) sits at the end of this row rather than on a
+          row of its own, so its menu opens leftward, inside the sheet. */}
       {!isFriendRec && inLibrary && !readOnly && (
-        <button
-          onClick={() => setShowCrates(true)}
-          className="font-mono cursor-pointer w-full"
-          style={{
-            fontSize: 13,
-            padding: "12px 0",
-            marginBottom: 8,
-            border: "1px solid rgb(var(--c-accent) / calc(0.4 * var(--tint)))",
-            color: "rgb(var(--c-accent))",
-            background: "transparent",
-            letterSpacing: "0.1em",
-          }}
-        >
-          ＋ ADD TO CRATE
-        </button>
+        <div className="flex gap-2" style={{ marginBottom: 8 }}>
+          <button
+            onClick={() => setShowCrates(true)}
+            className="font-mono cursor-pointer flex-1"
+            style={{
+              fontSize: 13,
+              minHeight: 48,
+              padding: "12px 0",
+              border: "1px solid rgb(var(--c-accent) / calc(0.4 * var(--tint)))",
+              color: "rgb(var(--c-accent))",
+              background: "transparent",
+              letterSpacing: "0.1em",
+            }}
+          >
+            ＋ ADD TO CRATE
+          </button>
+          {!promoted && item.list_type === "favorite" && (
+            <div className="relative">
+              <button
+                onClick={() => setMoreOpen((v) => !v)}
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                className="font-mono cursor-pointer flex items-center justify-center"
+                style={{ width: 48, height: 48, fontSize: 20, border: "1px solid rgb(var(--c-border))", color: "rgb(var(--c-muted))", background: "transparent" }}
+              >
+                ⋯
+              </button>
+              {moreOpen && (
+                <>
+                  <div className="fixed inset-0 z-[1]" onClick={() => setMoreOpen(false)} />
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-[2] animate-panel-open"
+                    style={{ top: "calc(100% + 4px)", width: 230, background: "rgb(var(--c-modal))", border: "1px solid rgb(var(--c-border))", boxShadow: "0 8px 32px rgba(0,0,0,0.85)" }}
+                  >
+                    <button
+                      role="menuitem"
+                      onClick={handleRemoveClick}
+                      className="w-full text-left font-mono cursor-pointer"
+                      style={{ minHeight: 48, padding: "0 14px", fontSize: 13, letterSpacing: "0.08em", color: "rgb(var(--c-danger))", background: "transparent", border: "none" }}
+                    >
+                      Remove from library
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       )}
       {showCrates && <CrateMembershipSheet item={item} onClose={() => setShowCrates(false)} />}
 
